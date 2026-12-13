@@ -3,16 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="dkc">
-<!-- INK RUSH © 2026 dkc | GPL-3.0-only | https://github.com/askdkc/inklings-world -->
+<!-- INKLINGS WORLD © 2026 dkc | GPL-3.0-only | https://github.com/askdkc/inklings-world -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171249">
 <meta name="description" content="Squad Squid Inklings First Squiderson Shooting Game with Gyroscope">
-<title>INK RUSH ｜ ボスバトル</title>
+<title>INKLINGS WORLD ｜ ボスバトル</title>
 <!--style-->
 </head>
-<body>
-<canvas id="world" aria-label="インクラッシュ 3Dボスバトル"></canvas>
+<body class="on-title">
+<canvas id="world" aria-label="INKLINGS WORLD 3Dボスバトル"></canvas>
 <div id="shade"></div><div id="damage"></div>
+<section id="titleScreen" aria-label="タイトル画面">
+  <h1 class="logo" aria-label="INKLINGS WORLD">INKLINGS <span>WORLD</span></h1>
+  <p class="landscape">
+    <svg aria-hidden="true" viewBox="0 0 36 24"><rect x="2" y="3" width="32" height="18" rx="4"/><path d="M29 10v4"/></svg>
+    横画面推奨
+  </p>
+  <button id="start">ゲーム開始<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l9 9-9 9h6l9-9-9-9z"/></svg></button>
+  <button id="fullscreen" aria-pressed="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path class="shrink" d="M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"/></svg>
+    <span id="screenLabel">全画面表示</span>
+  </button>
+  <div id="screenStatus" role="status"></div>
+</section>
 <header>
   <div id="player">
     <div class="stage"><span>STAGE <b id="number">01</b></span><i></i></div>
@@ -44,7 +57,7 @@
     <svg viewBox="0 0 52 48"><path d="M4 19 26 3 48 19V30L26 15 4 30ZM4 36 26 21 48 36V46L26 32 4 46Z"/></svg>
     JUMP
   </button>
-  <button id="help"><svg viewBox="0 0 32 24"><path d="M11 4H21Q27 2 29 12L30 17Q30 25 23 20L20 17H12L9 20Q2 25 2 17L3 12Q5 2 11 4Z"/><path d="M7 11H13M10 8V14M21 12h.2M24 9h.2"/></svg>操作方法</button>
+  <button id="help" aria-label="操作方法"><svg viewBox="0 0 32 24"><path d="M11 4H21Q27 2 29 12L30 17Q30 25 23 20L20 17H12L9 20Q2 25 2 17L3 12Q5 2 11 4Z"/><path d="M7 11H13M10 8V14M21 12h.2M24 9h.2"/></svg>操作方法</button>
   <div id="roll" aria-label="ローリングの再使用ゲージ">
     <div><svg viewBox="0 0 24 24"><path d="M12 4 4 12 12 20M21 4 13 12 21 20"/></svg><span>ROLL</span><svg viewBox="0 0 24 24"><path d="M3 4 11 12 3 20M12 4 20 12 12 20"/></svg></div>
     <div class="gauge"><i id="charge"></i></div>
@@ -57,7 +70,7 @@
   <div id="guide">
     <dl>
       <dt>視点・移動</dt><dd>端末を傾けるか、ゆっくりドラッグ。向いた方向に自動で進みます。</dd>
-      <dt>自動連射</dt><dd>画面をタップすると連射開始。飛んでくる弾も照準を合わせて撃ち落とそう。</dd>
+      <dt>自動連射</dt><dd>戦闘が始まると自動で連射します。飛んでくる弾も照準を合わせて撃ち落とそう。</dd>
       <dt>横回避</dt><dd>赤い予告線が見えたら左右どちらかに素早くスワイプ。ローリングでレーザーを回避！</dd>
       <dt>左下 JUMP</dt><dd>床衝撃波は撃ち落とせません。高い音と「今だ！」が合図。長押しで飛び越えよう。</dd>
       <dt>視点リセット</dt><dd>3本指で同時にタッチ。端末の今の角度を基準にボスの正面へ戻ります。</dd>

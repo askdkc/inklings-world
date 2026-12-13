@@ -90,11 +90,14 @@ export function controls(game, actions) {
     recalibrate()
     gyroLabel()
   }
-  function begin() {
-    if (game.state === 'ready') {
-      actions.begin()
-      if (!requested && navigator.maxTouchPoints > 0 && !orientation?.requestPermission) enable()
-    }
+  function begin(fromTitle = false) {
+    if (game.state !== 'ready') return
+    actions.begin()
+    // A button click can request motion access directly. Touch starts must wait for release.
+    if (!requested && navigator.maxTouchPoints > 0 && (fromTitle || !orientation?.requestPermission)) enable()
+  }
+  function startFromTitle() {
+    begin(true)
   }
   function clear() {
     tapJump = false
@@ -105,7 +108,8 @@ export function controls(game, actions) {
     jump.classList.remove('active')
   }
   window.addEventListener('pointerdown', (e) => {
-    if (game.movie || !['ready', 'playing'].includes(game.state) || e.button !== 0) return
+    if (actions.onTitle() || game.movie || !['ready', 'playing'].includes(game.state) || e.button !== 0)
+      return
     const btn = e.target.closest('button')
     if (btn && btn !== jump) return
     e.preventDefault()
@@ -174,6 +178,14 @@ export function controls(game, actions) {
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return
+    if (actions.onTitle() && game.state === 'ready') {
+      if (e.target.closest('button')) return
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault()
+        startFromTitle()
+      }
+      return
+    }
     if (e.code === 'Escape') {
       e.preventDefault()
       if (game.state === 'paused') actions.resume()
@@ -229,5 +241,5 @@ export function controls(game, actions) {
     jump.classList.toggle('active', input.jump)
     return input
   }
-  return { read, clear, recalibrate }
+  return { read, clear, recalibrate, startFromTitle }
 }

@@ -18,7 +18,7 @@ async function bundle() {
     html = html.replace('<!--' + tag + '-->', () => '<' + tag + '>' + file.text + '</' + tag + '>')
   }
   for (const [library, path] of [
-    ['inkling-world', 'LICENSE'],
+    ['inklings-world', 'LICENSE'],
     ['three', 'node_modules/three/LICENSE'],
     ['@fontsource-variable/inter', 'node_modules/@fontsource-variable/inter/LICENSE'],
   ]) {

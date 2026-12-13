@@ -598,3 +598,218 @@ dialog button.primary {
     font-size: 12px;
   }
 }
+
+/* Title screen */
+body:not(.on-title) #titleScreen,
+.on-title :is(#player, #boss, #pause, #reticle, #arrow, #jump, #roll, #warning) {
+  display: none !important;
+}
+.on-title canvas {
+  cursor: default;
+}
+.on-title #shade {
+  background:
+    linear-gradient(100deg, #0e0a3baa, transparent 63%), linear-gradient(transparent 67%, #08092499);
+}
+.on-title header {
+  justify-content: flex-end;
+}
+.on-title footer {
+  top: var(--top);
+  bottom: auto;
+}
+.on-title #help {
+  position: static;
+  height: clamp(44px, 4.1vw, 72px);
+  transform: none;
+  font-weight: 800;
+}
+#titleScreen {
+  position: fixed;
+  top: 51%;
+  left: 26%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(14px, min(1.64vw, 3.45dvh), 30px);
+  width: 47vw;
+  gap: 0.7em;
+}
+.logo {
+  position: relative;
+  margin: 0 0 0.28em;
+  font-size: min(7.9vw, 15dvh);
+  text-align: center;
+  line-height: 0.86;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  transform: rotate(-6deg) skew(-14deg);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.115em #0c0623;
+  filter: drop-shadow(0.035em 0.064em 0 #0c0623) drop-shadow(0.025em 0.045em 0 #ff2678)
+    drop-shadow(0 0.09em 0.052em #130a3b88);
+}
+.logo span {
+  display: block;
+  color: var(--cyan);
+  font-size: 1.18em;
+  letter-spacing: -0.045em;
+  margin-left: 0.07em;
+}
+.logo:before,
+.logo:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 0.26em;
+  height: 0.26em;
+  border-radius: 70% 20% 65% 35%;
+  transform: rotate(33deg);
+  background: var(--pink);
+  right: -0.18em;
+  top: -0.23em;
+  box-shadow:
+    0.28em 0.14em 0 -0.06em var(--pink),
+    -0.38em -0.02em 0 -0.07em var(--pink);
+}
+.logo:after {
+  right: auto;
+  top: auto;
+  bottom: 0.12em;
+  left: -0.28em;
+  transform: rotate(202deg);
+}
+.landscape,
+#fullscreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  color: white;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+}
+.landscape {
+  margin: 0.5em 0 0.11em;
+  text-shadow:
+    0 2px 4px #100735,
+    0 1px 8px #100735;
+}
+.landscape svg,
+#fullscreen svg {
+  height: 1.28em;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  fill: none;
+}
+.landscape svg {
+  color: var(--cyan);
+  filter: drop-shadow(0 2px 2px #180934);
+}
+#start {
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 1.46em;
+  letter-spacing: 0.1em;
+  padding: 0.54em 1.6em;
+  border-radius: 0.25em;
+  transform: skew(-10deg);
+  box-shadow:
+    0 0.2em 0 var(--ink),
+    0 0 0 0.15em var(--ink);
+  margin-bottom: 0.27em;
+}
+#start svg {
+  width: 1.04em;
+  fill: currentColor;
+  margin-left: 0.4em;
+}
+#start:hover {
+  background: #fff977;
+}
+#start:active {
+  transform: translateY(0.13em) skew(-10deg);
+}
+#fullscreen {
+  font-size: 1em;
+  min-height: 44px;
+  padding: 0.64em 1.36em;
+  border-radius: 3em;
+  border: 1.5px solid #ffffff9e;
+  background: #090d27d9;
+}
+#fullscreen:disabled {
+  cursor: default;
+  color: #e8e6fa;
+  font-size: 0.88em;
+}
+#fullscreen:enabled:hover {
+  background: #332f66;
+}
+#fullscreen[aria-pressed='true'] .expand,
+#fullscreen[aria-pressed='false'] .shrink {
+  display: none;
+}
+#screenStatus {
+  position: absolute;
+  top: 102%;
+  font-size: 0.82em;
+  background: #100a30ef;
+  border-radius: 6px;
+  padding: 0.35em 0.65em;
+  text-align: center;
+}
+#screenStatus:empty {
+  display: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  .on-title #shade {
+    background: linear-gradient(transparent 28%, #0c082961 60%, #0b062dbc);
+  }
+  #titleScreen {
+    left: 50%;
+    width: 94vw;
+    top: 66%;
+    font-size: clamp(14px, min(4.2vw, 2.3dvh), 28px);
+  }
+  .logo {
+    font-size: min(15.4vw, 9.5dvh);
+  }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  #titleScreen {
+    gap: 0.52em;
+    top: 53%;
+  }
+  .logo {
+    font-size: min(7.6vw, 13dvh);
+  }
+  #fullscreen {
+    padding: 0.4em 1em;
+  }
+}
+
+@media (max-height: 470px) and (orientation: landscape) {
+  .on-title #help {
+    font-size: 0;
+    width: 44px;
+    border-radius: 50%;
+  }
+  .on-title #help svg {
+    width: 23px;
+  }
+}
+@media (max-height: 345px) and (orientation: landscape) {
+  #titleScreen {
+    gap: 0.4em;
+    font-size: 13px;
+  }
+  #screenStatus {
+    top: auto;
+    bottom: 0;
+    left: 102%;
+    width: 80%;
+  }
+}

@@ -28,6 +28,39 @@ try {
   const click = (id) => page.locator('#' + id).click()
   const state = (selector) => page.locator(selector).isVisible()
   const wait = (fn) => page.waitForFunction(fn, null, { timeout: 8000 })
+  assert.ok((await page.title()).startsWith('INKLINGS WORLD'))
+  assert.ok(await state('#titleScreen'))
+  assert.equal(
+    await page
+      .locator('.landscape')
+      .textContent()
+      .then((text) => text.trim()),
+    '横画面推奨',
+  )
+  await page.touchscreen.tap(600, 200)
+  assert.ok(await state('#titleScreen'))
+  await page.locator('#fullscreen').tap()
+  await wait(
+    () =>
+      document.fullscreenElement === document.documentElement &&
+      document.querySelector('#screenLabel').textContent === '全画面を解除',
+  )
+  assert.ok(await state('#start'))
+  assert.equal(await state('#jump'), false)
+  await click('fullscreen')
+  await wait(
+    () => !document.fullscreenElement && document.querySelector('#screenLabel').textContent === '全画面表示',
+  )
+  await page.evaluate(() => {
+    const root = document.documentElement
+    root.requestFullscreen = () => Promise.reject(new Error('Denied'))
+  })
+  await click('fullscreen')
+  await wait(() => !!document.querySelector('#screenStatus').textContent)
+  await page.evaluate(() => {
+    delete document.documentElement.requestFullscreen
+  })
+  assert.ok(await state('#start'))
   await click('help')
   assert.ok(await state('#guide'))
   await click('resume')
@@ -44,8 +77,13 @@ try {
     [775, 320],
     [73, 320],
   ]
-  // The first tap releases before the hold to allow motion permission.
-  await page.touchscreen.tap(410, 260)
+  await click('fullscreen')
+  await wait(() => !!document.fullscreenElement)
+  await page.locator('#start').tap()
+  await wait(() => !document.body.classList.contains('on-title'))
+  assert.ok(await state('#jump'))
+  assert.ok(await page.evaluate(() => !!document.fullscreenElement))
+  await page.evaluate(() => document.exitFullscreen())
   await wait(() => document.querySelector('#gyro').textContent.includes('オフ'))
   assert.equal(await page.locator('#fire').count(), 0)
   await wait(() => document.querySelector('#fill').style.transform !== 'scaleX(1)')
@@ -87,9 +125,19 @@ try {
   assert.equal(await page.locator('#heading').textContent(), 'ゲームオーバー')
   await click('resume')
   await wait(() => document.querySelector('#hp').textContent === '100')
+  // Unsupported devices must still be able to start in portrait.
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+  })
+  await page.reload()
+  assert.ok(await page.locator('#fullscreen').isDisabled())
+  assert.ok(await state('#start'))
+  await page.locator('#start').tap()
+  await wait(() => !document.body.classList.contains('on-title'))
+  assert.ok(await state('#jump'))
   assert.deepEqual(errors, [])
   console.log(
-    'PASS: built HTML, auto-fire, swipe roll + jump, audio, gyro events, three-finger reset, pause, keyboard, attack warning, loss and retry',
+    'PASS: built HTML, title, fullscreen toggle and denial, auto-fire, swipe roll + jump, audio, gyro events, three-finger reset, pause, keyboard, attack warning, loss and retry',
   )
 } catch (error) {
   const page = browser.contexts()[0].pages()[0]

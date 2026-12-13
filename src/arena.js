@@ -220,9 +220,10 @@ function banner(color) {
       ctx.restore()
     }
     ctx.rotate(-Math.PI / 2)
-    ctx.font = 'italic 1000 118px Arial Black, sans-serif'
+    ctx.font = 'italic 1000 74px Arial Black, sans-serif'
     ctx.fillStyle = '#151334'
-    ctx.fillText('INK', -346, 41, 240)
+    ctx.fillText('INKLINGS', -346, -6, 240)
+    ctx.fillText('WORLD', -346, 64, 240)
     for (let i = 0; i < 3; i++) ctx.fillRect(-383 + i * 10, -128, 6, 256)
   })
   return new T.MeshBasicMaterial({ map })

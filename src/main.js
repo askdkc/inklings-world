@@ -2,6 +2,7 @@ import { Battle, rollCooldown } from './battle.js'
 import { createView } from './view.js'
 import { controls } from './controls.js'
 import { Music } from './music.js'
+import { setupFullscreen } from './fullscreen.js'
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]))
 const view = createView(ui.world)
@@ -9,11 +10,15 @@ const music = new Music()
 const touch = navigator.maxTouchPoints > 0
 ui.rollHint.textContent = touch ? '左右スワイプ' : 'Q  /  E'
 const game = new Battle(0, onEvent)
-const input = controls(game, { begin, pause, resume, notice, unlock: () => music.unlock() })
+const onTitle = () => document.body.classList.contains('on-title')
+const input = controls(game, { onTitle, begin, pause, resume, notice, unlock: () => music.unlock() })
+ui.start.onclick = input.startFromTitle
+setupFullscreen(ui.fullscreen, ui.screenLabel, ui.screenStatus)
 let previousState = 'ready',
   timer,
   noticeTimer
 function begin() {
+  document.body.classList.remove('on-title')
   music.unlock()
   game.start()
 }
@@ -163,7 +168,7 @@ function frame(now) {
     for (let i = 0; i < steps; i++) game.step(dt / steps, actions)
     music.rhythm(game)
   }
-  updateHUD(view.draw(game, dt))
+  updateHUD(view.draw(game, dt, onTitle()))
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
