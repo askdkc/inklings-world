@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { makeArena } from './arena.js'
-import { makeBoss } from './boss.js'
+import { cast, shockwave, laserSight } from './director.js'
 import { makeBlaster } from './blaster.js'
 import { group, ball, lit, ring, glow, mesh } from './shapes.js'
 import { eyeHeight } from './battle.js'
@@ -40,7 +40,9 @@ export function createView(canvas) {
   const hand = new T.PerspectiveCamera(60, 1, 0.02, 15)
   const { gun, flash } = makeBlaster(weapon)
   const arena = makeArena(world)
-  const bosses = []
+  const actors = cast(world),
+    floor = shockwave(world),
+    laser = laserSight(world)
   const balls = [],
     pulses = [],
     trails = [],
@@ -134,19 +136,14 @@ export function createView(canvas) {
     })
   }
   function draw(game, dt) {
-    const { stage, phase, state, clock: t, recoil } = game
-    const variant = phase === 2 ? 3 : stage
-    const boss = (bosses[variant] ??= makeBoss(world, variant))
-    for (const b of bosses) if (b) b.root.visible = b === boss && state !== 'clear'
-    boss.root.position.copy(game.boss)
-    boss.root.position.y += 0.14 * Math.sin(t * 2)
-    boss.root.rotation.y = Math.atan2(game.player.x - game.boss.x, game.player.z - game.boss.z)
-    boss.root.scale.setScalar(1 + Math.sin(game.transform * 9) * 0.1)
-    boss.pose(t, game.hit)
+    const { state, clock: t, recoil, bank } = game
+    floor(game)
+    laser(game)
     arena(game)
     camera.position.copy(game.player)
     camera.position.y += eyeHeight
-    camera.rotation.set(game.pitch, game.yaw, 0, 'YXZ')
+    camera.rotation.set(game.pitch, game.yaw, -bank * 0.29, 'YXZ')
+    actors(game, camera)
     camera.updateMatrixWorld()
     projectiles(balls, game.orbs, game, false)
     projectiles(pulses, game.warnings, game, true)
@@ -155,18 +152,23 @@ export function createView(canvas) {
     const size = Math.min(1, hand.aspect / 1.06)
     gun.scale.setScalar(size)
     gun.position.set(
-      0.716 * hand.aspect + 0.012 * Math.sin(t * 1.85),
-      -1.16 + 0.014 * Math.sin(t * 1.45) + 0.17 * (1 - size),
+      0.716 * hand.aspect - 0.22 * bank + 0.012 * Math.sin(t * 1.85),
+      -1.16 - 0.24 * Math.abs(bank) + 0.014 * Math.sin(t * 1.45) + 0.17 * (1 - size),
       -2.32 + 1.1 * recoil,
     )
-    gun.rotation.set(0.135 + recoil * 0.43, Math.atan((0.214 * hand.aspect) / size), -0.13, 'YXZ')
+    gun.rotation.set(
+      0.135 + recoil * 0.43,
+      Math.atan((0.214 * hand.aspect) / size),
+      -0.13 + 0.46 * bank,
+      'YXZ',
+    )
     flash.material.opacity = recoil * 9
     gun.updateMatrixWorld()
     shotFrom.set(0, 0, -2.03).applyMatrix4(gun.matrixWorld).applyMatrix4(camera.matrixWorld)
     renderer.clear()
     renderer.render(world, camera)
     renderer.clearDepth()
-    renderer.render(weapon, hand)
+    if (!game.movie) renderer.render(weapon, hand)
     temp.copy(game.boss).project(camera)
     return temp
   }

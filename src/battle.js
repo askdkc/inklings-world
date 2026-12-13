@@ -1,26 +1,94 @@
-import { Vector3, Ray } from 'three'
+import { Vector3, Ray, Sphere } from 'three'
 
-export const names = ['ネオン・クラーケン', 'ビート・マンタ', 'ディレイ・キング']
-export const beat = (stage) => 60 / [120, 132, 145][stage]
+export const beat = (stage) => 60 / [132, 145, 152][stage]
+export const feeding = { grab: 2.15, emerge: 2.8, bite: 5.7, end: 7.4 }
 const attack = (kind, gap, lead = 1.5) => ({ kind, gap, lead })
-const patterns = [
-  [attack('aim', 4), attack('fan', 5), attack('burst', 5), attack('fast', 4, 2)],
-  [attack('fan', 3), attack('fast', 2.5), attack('aim', 2), attack('burst', 4.5), attack('fast', 3)],
-  [attack('delay', 4, 3), attack('fan', 3), attack('fast', 3), attack('burst', 4)],
+const encounters = [
   [
-    attack('delay', 3, 3.5),
-    attack('fast', 2),
-    attack('fan', 2.5),
-    attack('burst', 3),
-    attack('delay', 2, 3),
-    attack('fast', 3.5),
+    {
+      id: 'manta',
+      name: 'ビート・マンタ',
+      life: 180,
+      radius: [2.55, 2.1, 2.2],
+      attacks: [
+        attack('fan', 3),
+        attack('fast', 2.5),
+        attack('aim', 2),
+        attack('burst', 4.5),
+        attack('fast', 3),
+      ],
+    },
+  ],
+  [
+    {
+      id: 'jelly',
+      name: '深淵クラゲ',
+      life: 154,
+      radius: [3.2, 2.05, 2.8],
+      attacks: [attack('delay', 4, 3), attack('fan', 3), attack('fast', 3), attack('burst', 4)],
+    },
+    {
+      id: 'jelly',
+      name: '深淵クラゲ Ⅱ',
+      life: 200,
+      radius: [3.2, 2.05, 2.8],
+      attacks: [
+        attack('delay', 3, 3.5),
+        attack('fast', 2),
+        attack('fan', 2.5),
+        attack('burst', 3),
+        attack('delay', 2, 3),
+        attack('fast', 3.5),
+      ],
+    },
+  ],
+  [
+    {
+      id: 'fish',
+      name: '巨大シーラカンス',
+      life: 144,
+      radius: [4.7, 1.65, 1.65],
+      attacks: [attack('burst', 3), attack('fan', 2.5), attack('fast', 3), attack('fan', 3.5)],
+    },
+    {
+      id: 'horse',
+      name: 'タツノオトシゴ',
+      life: 125,
+      radius: [1.35, 2.35, 1.24],
+      attacks: [
+        attack('delay', 3, 3),
+        attack('burst', 2.5),
+        attack('fast', 2),
+        attack('delay', 3.5, 3),
+        attack('aim', 2),
+      ],
+    },
+    {
+      id: 'squid',
+      name: 'ダイオウイカ',
+      life: 245,
+      radius: [2.2, 3, 2],
+      attacks: [
+        attack('fan', 2),
+        attack('delay', 3, 3.5),
+        attack('burst', 2.5),
+        attack('fast', 2),
+        attack('fan', 2.5),
+        attack('fast', 2),
+      ],
+    },
   ],
 ]
-export const pattern = (stage, phase) => patterns[phase === 2 ? 3 : stage]
+export const pattern = (stage, phase) => encounters[stage][phase - 1].attacks
+export const rollCooldown = 0.95
+const rollDuration = 0.42
+export const laserRadius = 1.05
+export const laserFlash = 0.24
 export const eyeHeight = 2.4
 export const clamp = (x, min, max) => Math.max(min, Math.min(x, max))
 const up = new Vector3(0, 1, 0)
-const lives = [155, 180, 154, 200]
+const unitBody = new Sphere(new Vector3(), 1)
+
 const eye = (player) => player.clone().addScaledVector(up, eyeHeight)
 const defaultPitch = 0.112
 
@@ -28,6 +96,9 @@ export class Battle {
   constructor(stage = 0, emit = () => {}) {
     this.emit = emit
     this.reset(stage)
+  }
+  get enemy() {
+    return encounters[this.stage][this.phase - 1]
   }
   reset(stage) {
     Object.assign(this, {
@@ -43,8 +114,8 @@ export class Battle {
       vy: 0,
       held: false,
       hp: 100,
-      life: lives[stage],
-      max: lives[stage],
+      life: encounters[stage][0].life,
+      max: encounters[stage][0].life,
       orbs: [],
       warnings: [],
       blocks: 0,
@@ -56,6 +127,14 @@ export class Battle {
       hit: 0,
       recoil: 0,
       dodge: 0,
+      roll: null,
+      rollReady: 0,
+      laser: null,
+      nextLaserWave: 7,
+      wave: null,
+      nextWave: 7,
+      movie: null,
+      phaseStart: 0,
     })
   }
   start() {
@@ -71,22 +150,39 @@ export class Battle {
     this.hit = Math.max(0, this.hit - dt)
     this.recoil = Math.max(0, this.recoil - dt)
     if (this.state !== 'playing') return
+    if (this.movie) {
+      this.advanceMovie(dt)
+      return
+    }
     this.time += dt
     this.immune = Math.max(0, this.immune - dt)
     this.transform = Math.max(0, this.transform - dt)
     this.move(dt, input)
     this.moveBoss()
     this.cooldown -= dt
-    if (input.fire && this.cooldown <= 0) {
-      this.cooldown = Math.max(0, this.cooldown) + 0.103
+    if (!this.transform && this.cooldown <= 0) {
+      this.cooldown = 0.103
       this.shoot()
     }
-    if (this.state !== 'playing' || this.transform > 0) return
+    if (this.state !== 'playing' || this.transform > 0 || this.movie) return
+    this.floorStrike()
+    if (this.state !== 'playing') return
+    this.laserStrike()
+    if (this.state !== 'playing') return
     this.telegraph()
     this.updateOrbs(dt)
     if (this.dodge > 0) this.dodge -= dt
   }
-  move(dt, { jump, side = 0, forward = 1 }) {
+  get bank() {
+    return this.roll ? this.roll.side * Math.sin((Math.PI * this.roll.elapsed) / rollDuration) : 0
+  }
+  startRoll(side) {
+    if (this.roll || this.time < this.rollReady) return
+    this.roll = { side: Math.sign(side), yaw: this.yaw, elapsed: 0 }
+    this.rollReady = this.time + rollCooldown
+    this.emit('roll')
+  }
+  move(dt, { jump, side = 0, forward = 1, roll = 0 }) {
     const p = this.player
     if (jump && !this.held && p.y === 0) {
       this.vy = 9.6
@@ -98,6 +194,18 @@ export class Battle {
     p.y = Math.max(0, p.y + this.vy * dt)
     if (p.y === 0) this.vy = 0
 
+    if (roll) this.startRoll(roll)
+    if (this.roll) {
+      const r = this.roll
+      const previous = r.elapsed / rollDuration
+      r.elapsed = Math.min(rollDuration, r.elapsed + dt)
+      const progress = r.elapsed / rollDuration
+      // Integrate the same ease-out curve at any refresh rate.
+      const travel = 4.6 * r.side * ((1 - previous) ** 3 - (1 - progress) ** 3)
+      p.x += travel * Math.cos(r.yaw)
+      p.z -= travel * Math.sin(r.yaw)
+      if (progress >= 1) this.roll = null
+    }
     const cos = Math.cos(this.yaw),
       sin = Math.sin(this.yaw)
     p.x += (side * 6 * cos - forward * 2.8 * sin) * dt
@@ -108,10 +216,17 @@ export class Battle {
     p.z *= scale
   }
   moveBoss() {
-    const t = this.time * (1 + this.stage * 0.22 + (this.phase - 1) * 0.48)
+    const t = (this.time - this.phaseStart) * [1.22, 1.44, 1.53][this.stage] * (this.phase === 2 ? 1.28 : 1)
     const a = Math.atan2(this.player.x, this.player.z)
-    const offset = (5.2 + this.stage * 0.5) * Math.sin(0.68 * t) * (0.76 + 0.24 * Math.cos(0.76 * t))
-    this.boss.set(Math.cos(a) * offset, 5.25 + Math.sin(t * 1.4) * 0.58, -Math.sin(a) * offset)
+    const offset =
+      (this.enemy.id === 'horse' ? 4.7 : 5.7 + this.stage * 0.3) *
+      Math.sin(0.68 * t) *
+      (0.76 + 0.24 * Math.cos(0.76 * t))
+    this.boss.set(
+      Math.cos(a) * offset,
+      (this.enemy.id === 'jelly' ? 4.7 : 5.1) + Math.sin(t * 1.4) * 0.54,
+      -Math.sin(a) * offset,
+    )
   }
   shoot() {
     const { pitch, yaw } = this
@@ -125,7 +240,11 @@ export class Battle {
       index = -1
     for (const [i, orb] of this.orbs.entries()) {
       const distance = orb.pos.distanceTo(ray.origin)
-      if (distance < range && ray.distanceToPoint(orb.pos) < 0.65 + distance * 0.032) {
+      if (
+        distance < range &&
+        dir.dot(orb.pos.clone().sub(ray.origin)) > 0 &&
+        ray.distanceToPoint(orb.pos) < 0.59 + distance * 0.024
+      ) {
         index = i
         range = distance
       }
@@ -136,63 +255,176 @@ export class Battle {
       this.blocks++
       this.emit('block', target)
     } else if (this.transform === 0) {
-      const core = this.boss.clone()
-      core.y -= 0.4
-      const distance = ray.distanceToPoint(core)
-      if (distance < 2.65) {
-        target = ray.at(core.distanceTo(ray.origin) - Math.sqrt(2.65 ** 2 - distance ** 2), target)
-        this.damageBoss(distance < 1.1 ? 2 : 1)
+      // Intersect in body coordinates so the narrow seahorse and long fish have different silhouettes.
+      const [x, y, z] = this.enemy.radius
+      const radius = new Vector3(x, y, z)
+      const angle = -Math.atan2(this.player.x - this.boss.x, this.player.z - this.boss.z)
+      const origin = ray.origin.clone().sub(this.boss).applyAxisAngle(up, angle).divide(radius)
+      const direction = dir.clone().applyAxisAngle(up, angle).divide(radius)
+      const scale = direction.length()
+      const local = new Ray(origin, direction.normalize())
+      const distance = local.distanceToPoint(unitBody.center)
+      if (distance < 1) {
+        const surface = local.intersectSphere(unitBody, new Vector3())
+        target = ray.at(origin.distanceTo(surface) / scale, target)
+        this.damageBoss(distance < 0.4 ? 1.5 : 1)
       }
     }
     this.recoil = 0.09
     this.emit('shot', target)
   }
   damageBoss(n) {
+    if (this.movie || this.transform > 0 || this.state !== 'playing') return
     this.hit = 0.065
     this.life = Math.max(0, this.life - n)
     if (this.life) return
     this.warnings = []
     this.orbs = []
     this.dodge = 0
-    if (this.stage === 2 && this.phase === 1) {
-      this.phase = 2
-      this.life = this.max = lives[3]
-      this.transform = 1.7
-      this.next = this.time / beat(this.stage) + 5
-      this.attackIndex = 0
-      this.emit('phase')
+    this.immune = 0
+    this.wave = null
+    this.laser = null
+    this.roll = null
+    this.rollReady = 0
+    if (this.enemy.id === 'horse') {
+      this.movie = { elapsed: 0 }
+      this.emit('ambush')
+    } else if (this.phase < encounters[this.stage].length) {
+      this.nextPhase()
     } else {
       this.state = 'clear'
       this.emit('clear', this.boss)
     }
   }
+  nextPhase() {
+    this.phase++
+    this.hp = Math.min(100, this.hp + 40)
+    this.life = this.max = this.enemy.life
+    this.phaseStart = this.time
+    this.transform = this.enemy.id === 'squid' ? 0 : 1.45
+    this.attackIndex = 0
+    const now = this.time / beat(this.stage)
+    this.next = now + (this.transform ? 5 : 3)
+    this.nextWave = now + (this.transform ? 9 : 6)
+    this.nextLaserWave = this.nextWave
+    this.emit('phase', this.enemy.name)
+  }
+  advanceMovie(dt) {
+    const scene = this.movie
+    const before = scene.elapsed
+    scene.elapsed += dt
+    for (const key of ['grab', 'emerge', 'bite']) {
+      if (before < feeding[key] && scene.elapsed >= feeding[key]) this.emit(key)
+    }
+    if (scene.elapsed >= feeding.end) {
+      this.movie = null
+      this.player.set(0, 0, 15)
+      this.vy = 0
+      this.boss.set(0, 5.1, 0)
+      this.center()
+      this.nextPhase()
+    }
+  }
+  hurt(amount) {
+    this.immune = 0.7
+    this.hp = Math.max(0, this.hp - amount)
+    this.emit('hurt')
+    if (!this.hp) {
+      this.state = 'lost'
+      this.emit('lost')
+    }
+  }
+  get waveInterval() {
+    return this.phase === 1 ? 7 : 6
+  }
+  floorStrike() {
+    const pulse = beat(this.stage)
+    const until = this.nextWave * pulse - this.time
+    if (!this.wave && until <= 1.28) {
+      this.wave = { remaining: until, signaled: false }
+      this.emit('tremor')
+    }
+    if (!this.wave) return
+    this.wave.remaining = until
+    if (until <= 0.6 && !this.wave.signaled) {
+      this.wave.signaled = true
+      this.emit('leap')
+    }
+    if (until <= 0) {
+      this.wave = null
+      this.nextWave += this.waveInterval
+      this.emit('shock')
+      // A floor-wide hazard is independent of projectile interception and hit invulnerability.
+      if (this.player.y < 1.35) this.hurt(40)
+    }
+  }
+  // Lock after landing from every other shockwave. Plan ahead so a delayed
+  // projectile won't launch during the short window for a sideways dodge.
+  get nextLaser() {
+    if (this.stage === 0) return Infinity
+    return (this.nextLaserWave + (this.phase === 1 ? 1.6 : 1.35)) * beat(this.stage)
+  }
+  laserStrike() {
+    if (this.time >= this.nextLaser && !this.laser) {
+      const start = this.boss.clone()
+      start.y -= 0.42
+      const target = this.player.clone()
+      target.y = 1.78
+      const direction = target.sub(start).normalize()
+      const lead = this.stage === 1 ? 0.62 : 0.52
+      this.laser = { start, direction, at: this.time + lead, lead, fired: false }
+      this.nextLaserWave += 2 * this.waveInterval
+      this.emit('lock', 'laser', lead)
+    }
+    const beam = this.laser
+    if (!beam || this.time < beam.at) return
+    if (!beam.fired) {
+      beam.fired = true
+      this.emit('laser')
+      const ray = new Ray(beam.start, beam.direction)
+      const feet = this.player.clone().addScaledVector(up, 0.4)
+      const head = eye(this.player)
+      const distance = ray.distanceSqToSegment(feet, head)
+      if (!this.roll && distance < (laserRadius + 0.48) ** 2) this.hurt(60)
+      else this.emit('evaded')
+    }
+    if (this.time >= beam.at + laserFlash) this.laser = null
+  }
+  scheduleAttack(pulse) {
+    const list = pattern(this.stage, this.phase)
+    const { kind, gap, lead } = list[this.attackIndex % list.length]
+    if (this.laser || this.time + lead * pulse > this.nextLaser - 0.5) {
+      this.next++
+      return
+    }
+    this.attackIndex++
+    this.next += gap
+    const start = this.boss.clone()
+    start.y -= 0.7
+    const side = this.attackIndex % 2 ? 1 : -1
+    const offset = side * (kind === 'fan' ? 2.9 : kind === 'burst' ? 3.8 : kind === 'delay' ? 3.3 : 2.4)
+    const a = Math.atan2(this.player.x, this.player.z)
+    start.x += offset * Math.cos(a) + 2 * Math.sin(a)
+    start.z += -offset * Math.sin(a) + 2 * Math.cos(a)
+    const target = eye(this.player)
+    target.y = 1.85
+    const speed =
+      (kind === 'fast' || kind === 'delay' ? 27 : 12) + (this.stage + 1) * 1.8 + (this.phase - 1) * 1.8
+    const at = this.time + lead * pulse
+    this.warnings.push({
+      kind,
+      start,
+      target,
+      at,
+      speed,
+      duration: lead * pulse,
+      dodgeAt: at + start.distanceTo(target) / speed - 0.56,
+    })
+    this.emit('warn', kind, lead * pulse)
+  }
   telegraph() {
     const pulse = beat(this.stage)
-    if (this.time >= this.next * pulse) {
-      const list = pattern(this.stage, this.phase)
-      const { kind, gap, lead } = list[this.attackIndex++ % list.length]
-      this.next += gap
-      const start = this.boss.clone()
-      start.y -= 0.7
-      const offset = kind === 'burst' ? 2.8 : kind === 'fast' ? -2 : 0
-      const a = Math.atan2(this.player.x, this.player.z)
-      start.x += offset * Math.cos(a) + 2 * Math.sin(a)
-      start.z += -offset * Math.sin(a) + 2 * Math.cos(a)
-      const target = eye(this.player)
-      target.y = 1.85
-      const speed = (kind === 'fast' || kind === 'delay' ? 27 : 12) + this.stage * 1.8 + (this.phase - 1) * 3
-      const at = this.time + lead * pulse
-      this.warnings.push({
-        kind,
-        start,
-        target,
-        at,
-        speed,
-        duration: lead * pulse,
-        dodgeAt: at + start.distanceTo(target) / speed - 0.56,
-      })
-      this.emit('warn', kind, lead * pulse)
-    }
+    if (this.time >= this.next * pulse) this.scheduleAttack(pulse)
     this.warnings = this.warnings.filter((w) => {
       this.cue(w)
       if (this.time < w.at) return true
@@ -203,7 +435,7 @@ export class Battle {
   // For fast attacks the dodge cue must sound before launch.
   cue(attack) {
     if (this.time >= attack.dodgeAt) {
-      this.emit('dodge')
+      if (!this.laser) this.emit('dodge')
       this.dodge = 0.39
       attack.dodgeAt = Infinity
     }
@@ -228,15 +460,7 @@ export class Battle {
       this.cue(orb)
       pos.addScaledVector(vel, dt)
       if (Math.hypot(pos.x - p.x, pos.z - p.z) < 0.92 && pos.y > p.y + 0.1 && pos.y < p.y + 2.96) {
-        if (!this.immune) {
-          this.immune = 0.7
-          this.hp = Math.max(0, this.hp - 20)
-          this.emit('hurt')
-          if (!this.hp) {
-            this.state = 'lost'
-            this.emit('lost')
-          }
-        }
+        if (!this.immune && !this.roll) this.hurt(20)
         return false
       }
       return pos.y > 0 && pos.length() < 30

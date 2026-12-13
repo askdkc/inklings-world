@@ -1,3 +1,4 @@
+import { deepWater } from './depth.js'
 import * as T from 'three'
 import { group, mesh, box, drum, lit, glow, batch, texture } from './shapes.js'
 
@@ -341,9 +342,11 @@ export function makeArena(scene) {
     new T.PointsMaterial({ color: 0xffdaa2, size: 0.065, transparent: true, opacity: 0.88 }),
   )
   scene.add(motes)
+  const depth = deepWater(scene, sky, arena, floor, motes)
   return (game) => {
-    shade.position.x = game.boss.x
-    shade.position.z = game.boss.z
+    depth(game)
+    shade.position.x = game.movie ? 0 : game.boss.x
+    shade.position.z = game.movie ? 0 : game.boss.z
     shade.visible = game.state !== 'clear'
     motes.rotation.y = game.clock * 0.034
     motes.position.y = Math.sin(game.clock * 0.83) * 0.42

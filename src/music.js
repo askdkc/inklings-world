@@ -42,7 +42,7 @@ export class Music {
     osc.stop(t + length + 0.01)
   }
   rhythm(game) {
-    if (game.state !== 'playing' || !this.enabled) return
+    if (game.movie || game.state !== 'playing' || !this.enabled) return
     const tick = Math.floor((game.time * 4) / beat(game.stage))
     if (tick === this.last) return
     this.last = tick
@@ -67,8 +67,41 @@ export class Music {
         }
         break
       }
+      case 'lock':
+        for (let i = 0; i < 3; i++) this.tone(1620, 1280, 0.115, 0.15, 'square', (lead * i) / 3)
+        this.tone(280, 2100, lead, 0.23, 'triangle')
+        break
+      case 'laser':
+        this.tone(2400, 70, 0.29, 0.22, 'sawtooth')
+        this.tone(320, 37, 0.42, 0.32)
+        break
+      case 'roll':
+        this.tone(530, 90, 0.32, 0.22, 'triangle')
+        this.tone(110, 440, 0.22, 0.12, 'sine', 0.1)
+        break
+      case 'tremor':
+        this.tone(128, 42, 0.65, 0.38, 'triangle')
+        this.tone(150, 55, 0.38, 0.32, 'triangle', 0.29)
+        break
+      case 'leap':
+        this.tone(620, 1860, 0.27, 0.34, 'sine')
+        this.tone(930, 2790, 0.23, 0.18, 'triangle', 0.085)
+        break
+      case 'shock':
+        this.tone(156, 23, 0.45, 0.28, 'sawtooth')
+        break
+      case 'ambush':
+      case 'emerge':
+        this.tone(94, 34, 2.7, 0.4, 'triangle')
+        this.tone(47, 117, 2.15, 0.23, 'sawtooth')
+        break
+      case 'grab':
+      case 'bite':
+        this.tone(322, 32, 0.35, 0.29, 'sawtooth')
+        this.tone(117, 23, 0.69, 0.41)
+        break
       case 'dodge':
-        this.tone(980, 2150, 0.23, 0.32, 'triangle')
+        this.tone(880, 310, 0.19, 0.24, 'triangle')
         break
       case 'shot':
         this.tone(410, 76, 0.104, 0.075, 'triangle')

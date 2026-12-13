@@ -40,21 +40,24 @@ try {
       type,
       touchPoints: points.map(([x, y], id) => ({ x, y, id })),
     })
-  const buttons = [
+  const fingers = [
     [775, 320],
     [73, 320],
   ]
   // The first tap releases before the hold to allow motion permission.
   await page.touchscreen.tap(410, 260)
   await wait(() => document.querySelector('#gyro').textContent.includes('オフ'))
-  await touch('touchStart', buttons)
-  await wait(() => document.querySelectorAll('button.active').length === 2)
+  assert.equal(await page.locator('#fire').count(), 0)
   await wait(() => document.querySelector('#fill').style.transform !== 'scaleX(1)')
   await wait(() => {
     const values = new Float32Array(window.analyser.fftSize)
     window.analyser.getFloatTimeDomainData(values)
     return values.some((n) => Math.abs(n) > 0.002)
   })
+  await touch('touchStart', fingers)
+  fingers[0][0] -= 75
+  await touch('touchMove', fingers)
+  await wait(() => !!document.querySelector('#jump.active') && !!document.querySelector('#roll.charging'))
   const tilt = (gamma) =>
     page.evaluate((gamma) => {
       window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 60, gamma }))
@@ -62,7 +65,7 @@ try {
   await tilt(0)
   await tilt(68)
   await wait(() => document.querySelector('#arrow').style.display === 'block')
-  await touch('touchStart', [...buttons, [410, 260]])
+  await touch('touchStart', [...fingers, [410, 260]])
   await wait(() => document.querySelector('#notice').textContent.includes('リセット'))
   await wait(() => document.querySelector('#arrow').style.display === 'none')
   await touch('touchEnd', [])
@@ -71,10 +74,12 @@ try {
   await click('restart')
   await wait(() => document.querySelector('#fill').style.transform === 'scaleX(1)')
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.keyboard.down('f')
+  await page.mouse.click(200, 400)
   await wait(() => document.querySelector('#fill').style.transform !== 'scaleX(1)')
-  await page.keyboard.up('f')
-  await wait(() => !document.querySelector('#warning').hidden)
+  await page.keyboard.press('e')
+  await wait(() => !!document.querySelector('#roll.charging'))
+  await wait(() => document.querySelector('#warning.wave')?.textContent.includes('射撃無効'))
+  await wait(() => !!document.querySelector('#jump.leap'))
   await page.keyboard.press('Escape')
   assert.ok(await panel.isVisible())
   await click('resume')
@@ -84,7 +89,7 @@ try {
   await wait(() => document.querySelector('#hp').textContent === '100')
   assert.deepEqual(errors, [])
   console.log(
-    'PASS: built HTML, touch, audio, gyro events, three-finger reset, pause, keyboard, attack warning, loss and retry',
+    'PASS: built HTML, auto-fire, swipe roll + jump, audio, gyro events, three-finger reset, pause, keyboard, attack warning, loss and retry',
   )
 } catch (error) {
   const page = browser.contexts()[0].pages()[0]

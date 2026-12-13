@@ -516,3 +516,85 @@ dialog button.primary {
     margin-top: 6px;
   }
 }
+.cinematic :is(#player, #boss, footer, #reticle, #arrow, #notice) {
+  visibility: hidden;
+}
+.cinematic header {
+  justify-content: flex-end;
+}
+.cinematic #shade {
+  border-block: 5vh solid #080814;
+}
+#warning.wave {
+  background: #ffdb24;
+  color: #151025;
+  text-shadow: none;
+  box-shadow: 0 3px 0 #20112d;
+}
+#jump.leap {
+  background: #ef6613;
+  --accent: #ffed55;
+  box-shadow: 0 0 28px #ffbe30;
+}
+#roll {
+  pointer-events: none;
+  color: var(--cyan);
+  text-align: center;
+  filter: drop-shadow(0 2px 2px #03051d);
+  font-size: clamp(14px, min(1.45vw, 2.7vh), 24px);
+  font-weight: 950;
+  margin-inline: 1vw;
+  min-width: 5.6em;
+  padding: 0.4em 0.6em;
+  background: linear-gradient(90deg, transparent, #08102dba 20% 80%, transparent);
+}
+#roll div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.29em;
+  font-style: italic;
+}
+#roll svg {
+  width: 1em;
+  stroke: currentColor;
+  stroke-width: 4;
+  fill: none;
+}
+#roll small {
+  display: block;
+  color: white;
+  font-size: 0.66em;
+  letter-spacing: 0.08em;
+  margin-top: 0.45em;
+}
+.gauge {
+  background: #413e63;
+  transform: skew(-16deg);
+  margin-top: 0.16em;
+}
+#charge {
+  display: block;
+  height: 0.26em;
+  transform-origin: left;
+  background: var(--cyan);
+  box-shadow: 0 0 8px #32ffff66;
+}
+#roll.charging {
+  color: #aaaac1;
+}
+#roll.rolling {
+  color: var(--gold);
+}
+#warning.laser {
+  color: white;
+  background: #db003d;
+  border-inline: 4px solid white;
+  box-shadow: 0 0 22px #ff175c;
+  text-shadow: 0 1px 2px #64021a;
+}
+@media (max-width: 390px) {
+  #roll {
+    font-size: 12px;
+  }
+}

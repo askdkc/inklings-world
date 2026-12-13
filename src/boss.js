@@ -1,32 +1,8 @@
 import * as T from 'three'
-import { group, mesh, ring, box, drum, ball, lit, glow, batch } from './shapes.js'
+import { group, mesh, box, drum, ball, lit, glow, batch } from './shapes.js'
 
 const black = 0x141027,
-  steel = 0x423964,
-  gold = 0xffae12
-const palettes = [
-  [0xe61066, 0xff7795, 0xffde31],
-  [0x4735f4, 0x9e72ff, 0x20fff2],
-  [0x8717e4, 0xff43b7, 0xff8324],
-  [0xe32922, 0xff9033, 0xffff48],
-]
-
-function crown(head) {
-  const cap = group(head, -0.64, 2.06, 0)
-  cap.rotation.z = 0.24
-  cap.rotation.y = 0.2
-  drum(cap, gold, 0, 0, 0, 0.92, 0.55, 1.04, 12)
-  drum(cap, black, 0, -0.24, 0, 0.98, 0.12, 0.98, 24)
-  drum(cap, lit(0xffed69), 0, -0.17, 0, 0.98, 0.07)
-  for (let i = 0; i < 7; i++) {
-    const tooth = group(cap)
-    tooth.rotation.y = (i * Math.PI * 2) / 7
-    const tip = drum(tooth, gold, 0, 0.53, 1.05, 0.56, 0.89, 0, 4)
-    tip.rotation.x = 0.23
-    ball(tooth, 0xffd840, 0, 0.96, 1.14, 0.135)
-    box(tooth, i === 0 ? 0xff1259 : 0xffe46a, 0, 0.09, 1.05, 0.24, 0.24, 0.09, 0.03).rotation.z = Math.PI / 4
-  }
-}
+  steel = 0x423964
 
 function tentacle(root, side, index, body, light) {
   const paths = [
@@ -96,8 +72,8 @@ function tentacle(root, side, index, body, light) {
   return arm
 }
 
-export function makeBoss(parent, variant) {
-  const [body, light, energy] = palettes[variant]
+export function makeManta(parent) {
+  const [body, light, energy] = [0x4735f4, 0x9e72ff, 0x20fff2]
   const root = group(parent),
     head = group(root),
     arms = []
@@ -125,22 +101,12 @@ export function makeBoss(parent, variant) {
       const x = s * (1.55 + 0.27 * i)
       ball(head, light, x, 1.35 - i * 0.19, 1.13 - i * 0.095, 0.15 - i * 0.025)
     }
-    if (variant === 1) {
-      const wing = group(head, s * 2, -0.21, -0.55)
-      drum(wing, body, 0, 2.4, 0, 1.85, 5.8, 0.04, 4).rotation.z = 0.28 * s
-      wing.rotation.z = -s * 1.05
-      box(wing, electric, 0, 1.5, 1, 0.22, 3, 0.18, 0.05)
-    }
-    if (variant >= 2) {
-      for (let i = 0; i < (variant === 3 ? 5 : 3); i++) {
-        const spike = group(head, 0, 0, -0.92)
-        spike.rotation.z = -s * (0.34 + i * 0.48)
-        drum(spike, gold, 0, 3.4, 0, 0.66, 3.3, 0, 5)
-      }
-    }
+    const wing = group(head, s * 2, -0.21, -0.55)
+    drum(wing, body, 0, 2.4, 0, 1.85, 5.8, 0.04, 4).rotation.z = 0.28 * s
+    wing.rotation.z = -s * 1.05
+    box(wing, electric, 0, 1.5, 1, 0.22, 3, 0.18, 0.05)
     for (let i = 0; i < 4; i++) arms.push(tentacle(root, s, i, body, light))
   }
-  if (variant !== 1) crown(head)
   for (let i = 0; i < 7; i++) {
     box(head, electric, (i - 3) * 0.19, -0.89, 2.16, 0.112, 0.15 + 0.18 * Math.cos(i * 2) ** 2, 0.08, 0.03)
   }

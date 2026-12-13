@@ -1,5 +1,6 @@
 {
   "name": "inkling-world",
+  "description": "Squad Squid Inklings First Squiderson Shooting Game with Gyroscope",
   "private": true,
   "type": "module",
   "scripts": {

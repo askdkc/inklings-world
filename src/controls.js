@@ -13,8 +13,7 @@ export function deviceRotation({ alpha, beta, gamma }, angle) {
 export function controls(game, actions) {
   const pointers = new Map(),
     keys = new Set()
-  const jump = document.querySelector('#jump'),
-    fire = document.querySelector('#fire')
+  const jump = document.querySelector('#jump')
   const gyro = document.querySelector('#gyro')
   const orientation = window.DeviceOrientationEvent
   let motion = false,
@@ -24,7 +23,7 @@ export function controls(game, actions) {
     dragX = 0,
     dragY = 0
   let tapJump = false,
-    tapFire = false
+    pendingRoll = 0
   let tiltX = 0,
     tiltY = 0,
     resetGesture = false
@@ -98,28 +97,35 @@ export function controls(game, actions) {
     }
   }
   function clear() {
-    tapJump = tapFire = false
+    tapJump = false
+    pendingRoll = 0
     pointers.clear()
     keys.clear()
     resetGesture = false
     jump.classList.remove('active')
-    fire.classList.remove('active')
   }
   window.addEventListener('pointerdown', (e) => {
-    if (!['ready', 'playing'].includes(game.state) || e.button !== 0) return
+    if (game.movie || !['ready', 'playing'].includes(game.state) || e.button !== 0) return
     const btn = e.target.closest('button')
-    if (btn && btn !== jump && btn !== fire) return
+    if (btn && btn !== jump) return
     e.preventDefault()
     e.target.setPointerCapture(e.pointerId)
-    const role = btn?.id ?? (e.pointerType === 'mouse' ? 'fire' : 'aim')
-    pointers.set(e.pointerId, { role, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' })
+    const role = btn?.id ?? (e.pointerType === 'touch' ? 'pending' : 'aim')
+    pointers.set(e.pointerId, {
+      role,
+      start: e.timeStamp,
+      x: e.clientX,
+      y: e.clientY,
+      touch: e.pointerType === 'touch',
+    })
     if ([...pointers.values()].filter((p) => p.touch).length >= 3) {
       if (!resetGesture) reset()
       resetGesture = true
+      pendingRoll = 0
+      tapJump = false
       return
     }
     tapJump ||= role === 'jump'
-    tapFire ||= role === 'fire'
     begin()
   })
   // Touch release provides user activation for iOS permission dialogs and audio.
@@ -128,16 +134,38 @@ export function controls(game, actions) {
     actions.unlock()
     if (!requested && orientation?.requestPermission) enable()
   })
-  window.addEventListener('pointermove', (e) => {
+  // Hold the first few pixels of a touch until aiming and rolling can be distinguished.
+  function movePointer(e) {
     const p = pointers.get(e.pointerId)
-    if (!p || resetGesture || p.role === 'jump') return
-    const k = 2.15 / Math.min(innerWidth, innerHeight)
-    dragX -= (e.clientX - p.x) * k
-    dragY = clamp(dragY - (e.clientY - p.y) * k, -1.15 - tiltY, 1.22 - tiltY)
+    if (!p || resetGesture || p.role === 'jump' || p.role === 'rolled') return
+    const dx = e.clientX - p.x,
+      dy = e.clientY - p.y
+    const span = Math.min(innerWidth, innerHeight)
+    if (p.role === 'pending') {
+      const elapsed = e.timeStamp - p.start
+      const horizontal = Math.abs(dx) > 1.5 * Math.abs(dy)
+      if (
+        elapsed <= 200 &&
+        horizontal &&
+        Math.abs(dx) >= clamp(span * 0.08, 28, 48) &&
+        Math.abs(dx) >= elapsed * 0.24
+      ) {
+        pendingRoll = Math.sign(dx)
+        p.role = 'rolled'
+        return
+      }
+      if (e.type !== 'pointerup' && elapsed < 115 && (horizontal || Math.abs(dy) < 8)) return
+      p.role = 'aim'
+    }
+    const k = 2.15 / span
+    dragX -= dx * k
+    dragY = clamp(dragY - dy * k, -1.15 - tiltY, 1.22 - tiltY)
     p.x = e.clientX
     p.y = e.clientY
-  })
+  }
+  window.addEventListener('pointermove', movePointer)
   function release(e) {
+    if (e.type === 'pointerup') movePointer(e)
     pointers.delete(e.pointerId)
     if (!pointers.size) resetGesture = false
   }
@@ -152,7 +180,7 @@ export function controls(game, actions) {
       else actions.pause()
       return
     }
-    if (!['playing', 'ready'].includes(game.state)) return
+    if (game.movie || !['playing', 'ready'].includes(game.state)) return
     if (e.code === 'KeyR') return reset()
     if (
       ![
@@ -161,7 +189,8 @@ export function controls(game, actions) {
         'KeyD',
         'KeyW',
         'KeyS',
-        'KeyF',
+        'KeyQ',
+        'KeyE',
         'ArrowLeft',
         'ArrowRight',
         'ArrowUp',
@@ -171,6 +200,7 @@ export function controls(game, actions) {
       return
     e.preventDefault()
     begin()
+    if (e.code === 'KeyQ' || e.code === 'KeyE') pendingRoll = e.code === 'KeyQ' ? -1 : 1
     keys.add(e.code)
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
@@ -190,13 +220,13 @@ export function controls(game, actions) {
     const roles = resetGesture ? [] : [...pointers.values()].map((p) => p.role)
     const input = {
       jump: keys.has('Space') || (!resetGesture && tapJump) || roles.includes('jump'),
-      fire: keys.has('KeyF') || (!resetGesture && tapFire) || roles.includes('fire'),
+      roll: resetGesture ? 0 : pendingRoll,
       side: has('KeyD') - has('KeyA'),
       forward: has('KeyS') ? -1 : 1 + has('KeyW'),
     }
-    tapJump = tapFire = false
+    tapJump = false
+    pendingRoll = 0
     jump.classList.toggle('active', input.jump)
-    fire.classList.toggle('active', input.fire)
     return input
   }
   return { read, clear, recalibrate }

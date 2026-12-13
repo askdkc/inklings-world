@@ -1,4 +1,4 @@
-import { Battle, names } from './battle.js'
+import { Battle, rollCooldown } from './battle.js'
 import { createView } from './view.js'
 import { controls } from './controls.js'
 import { Music } from './music.js'
@@ -6,6 +6,8 @@ import { Music } from './music.js'
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]))
 const view = createView(ui.world)
 const music = new Music()
+const touch = navigator.maxTouchPoints > 0
+ui.rollHint.textContent = touch ? '左右スワイプ' : 'Q  /  E'
 const game = new Battle(0, onEvent)
 const input = controls(game, { begin, pause, resume, notice, unlock: () => music.unlock() })
 let previousState = 'ready',
@@ -23,7 +25,15 @@ function notice(text) {
 function onEvent(type, data, lead) {
   music.event(type, data, lead)
   view.event(type, data)
-  if (type === 'phase') notice('第二形態！')
+  if (type === 'evaded') notice('レーザー回避！')
+  if (type === 'ambush') {
+    input.clear()
+    notice('')
+  }
+  if (type === 'phase') {
+    if (game.enemy.id === 'squid') input.recalibrate()
+    notice(game.enemy.id === 'squid' ? 'ダイオウイカ出現！' : data)
+  }
   if (type === 'lost' || type === 'clear') {
     input.clear()
     timer = setTimeout(() => showPanel(type), 760)
@@ -43,7 +53,7 @@ function showPanel(mode) {
   ui.gyro.hidden = !paused || !navigator.maxTouchPoints
   ui.result.hidden = mode === 'guide'
   ui.result.textContent = paused
-    ? names[game.stage]
+    ? game.enemy.name
     : '撃ち落とした弾　' + game.blocks + ' 発　 /　タイム　' + game.time.toFixed(1) + ' 秒'
   ui.resume.textContent = paused
     ? previousState === 'ready'
@@ -96,7 +106,7 @@ ui.panel.oncancel = (e) => {
 
 const alerts = { aim: '単発', fan: '拡散弾', burst: '3連射', fast: '高速弾', delay: 'ディレイ' }
 function updateHUD(position) {
-  const name = names[game.stage] + (game.phase === 2 ? ' Ⅱ' : '')
+  const name = game.enemy.name
   if (ui.name.textContent !== name) ui.name.textContent = name
   if (Number(ui.number.textContent) !== game.stage + 1) ui.number.textContent = '0' + (game.stage + 1)
   if (Number(ui.hp.textContent) !== game.hp) ui.hp.textContent = game.hp
@@ -105,8 +115,34 @@ function updateHUD(position) {
   ui.reticle.classList.toggle('hit', game.hit > 0)
   ui.damage.style.opacity = Math.max(0, game.immune - 0.18)
   const w = game.warnings[0]
-  ui.warning.hidden = !w && game.dodge <= 0
-  const text = game.dodge > 0 ? '↑  JUMP !' : w ? '⚠  ' + alerts[w.kind] : ''
+  const ready = game.state === 'ready'
+  const laser = game.laser && !game.laser.fired
+  ui.roll.classList.toggle('rolling', !!game.roll)
+  ui.roll.classList.toggle('charging', game.rollReady > game.time)
+  ui.charge.style.transform =
+    'scaleX(' + Math.max(0, 1 - Math.max(0, game.rollReady - game.time) / rollCooldown) + ')'
+  ui.warning.classList.toggle('laser', !!laser)
+  ui.warning.hidden = !ready && !laser && !game.wave && !w && game.dodge <= 0
+  document.body.classList.toggle('cinematic', !!game.movie)
+  ui.warning.classList.toggle('wave', !!game.wave)
+  ui.jump.classList.toggle('leap', !!game.wave?.signaled)
+  const text = ready
+    ? touch
+      ? 'タップで戦闘開始 ・ 自動連射'
+      : 'クリックで戦闘開始 ・ 自動連射'
+    : laser
+      ? touch
+        ? '« レーザー！ 左右スワイプ »'
+        : '« レーザー！ Q / E で回避 »'
+      : game.wave
+        ? game.wave.signaled
+          ? '↑ 今だ！ 長押しジャンプ'
+          : '⚠ 床衝撃波 ・ 射撃無効'
+        : game.dodge > 0
+          ? '迎撃！'
+          : w
+            ? '⚠  ' + alerts[w.kind]
+            : ''
   if (ui.warning.textContent !== text) ui.warning.textContent = text
   const outside = position.z > 1 || Math.abs(position.x) > 1 || Math.abs(position.y) > 1
   ui.arrow.style.display = outside ? 'block' : 'none'
@@ -122,7 +158,7 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.08, (now - last) / 1000))
   last = now
   if (game.state !== 'paused') {
-    const actions = input.read(dt)
+    const actions = game.movie ? {} : input.read(dt)
     const steps = Math.max(1, Math.ceil(dt * 120))
     for (let i = 0; i < steps; i++) game.step(dt / steps, actions)
     music.rhythm(game)
