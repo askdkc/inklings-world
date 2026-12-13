@@ -82,6 +82,7 @@ const encounters = [
 export const pattern = (stage, phase) => encounters[stage][phase - 1].attacks
 export const rollCooldown = 0.95
 const rollDuration = 0.42
+export const laserLead = (stage) => (stage === 1 ? 0.62 : 0.52)
 export const laserRadius = 1.05
 export const laserFlash = 0.24
 export const eyeHeight = 2.4
@@ -371,7 +372,7 @@ export class Battle {
       const target = this.player.clone()
       target.y = 1.78
       const direction = target.sub(start).normalize()
-      const lead = this.stage === 1 ? 0.62 : 0.52
+      const lead = laserLead(this.stage)
       this.laser = { start, direction, at: this.time + lead, lead, fired: false }
       this.nextLaserWave += 2 * this.waveInterval
       this.emit('lock', 'laser', lead)

@@ -6,6 +6,13 @@
 <!-- INKLINGS WORLD © 2026 dkc | GPL-3.0-only | https://github.com/askdkc/inklings-world -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171249">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="INKLINGS WORLD">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="description" content="Squad Squid Inklings First Squiderson Shooting Game with Gyroscope">
 <title>INKLINGS WORLD</title>
 <!--style-->
@@ -13,6 +20,14 @@
 <body class="on-title">
 <canvas id="world" aria-label="INKLINGS WORLD 3Dボスバトル"></canvas>
 <div id="shade"></div><div id="damage"></div>
+<div id="titleArt" aria-hidden="true">
+  <img src="assets/orbit.svg" alt="">
+</div>
+<aside id="installHint" hidden>
+  <svg viewBox="0 0 28 32" aria-hidden="true"><path d="M8 12H4V29H24V12H20M14 20V3M8 9L14 3L20 9"/></svg>
+  <div><b>ホーム画面から全画面でプレイ</b>
+  <span id="installSteps">Safariの「共有」→「ホーム画面に追加」→<wbr>「Webアプリとして開く」をオンにして「追加」</span></div>
+</aside>
 <section id="titleScreen" aria-label="タイトル画面">
   <h1 class="logo" aria-label="INKLINGS WORLD">INKLINGS <span>WORLD</span></h1>
   <p class="landscape">

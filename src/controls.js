@@ -178,14 +178,7 @@ export function controls(game, actions) {
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey) return
-    if (actions.onTitle() && game.state === 'ready') {
-      if (e.target.closest('button')) return
-      if (e.code === 'Enter' || e.code === 'Space') {
-        e.preventDefault()
-        startFromTitle()
-      }
-      return
-    }
+    if (actions.onTitle() && game.state === 'ready') return
     if (e.code === 'Escape') {
       e.preventDefault()
       if (game.state === 'paused') actions.resume()

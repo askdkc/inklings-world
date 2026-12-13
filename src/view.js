@@ -135,7 +135,7 @@ export function createView(canvas) {
       }
     })
   }
-  function draw(game, dt, title) {
+  function draw(game, dt) {
     const { state, clock: t, recoil, bank } = game
     floor(game)
     laser(game)
@@ -143,17 +143,6 @@ export function createView(canvas) {
     camera.position.copy(game.player)
     camera.position.y += eyeHeight
     camera.rotation.set(game.pitch, game.yaw, -bank * 0.29, 'YXZ')
-    if (title) {
-      // Frame the animated boss beside the logo, or above it on tall screens.
-      const tall = camera.aspect <= 1
-      const z = tall ? 10.5 : Math.max(9, 16 / camera.aspect)
-      camera.position.set(0, game.boss.y, z)
-      camera.rotation.set(0, 0, 0)
-      const x = tall ? 0 : -0.215 * innerWidth,
-        y = (tall ? 0.23 : 0.045) * innerHeight
-      if (!camera.view?.enabled || camera.view.width !== innerWidth || camera.view.height !== innerHeight)
-        camera.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight)
-    } else if (camera.view?.enabled) camera.clearViewOffset()
     actors(game, camera)
     camera.updateMatrixWorld()
     projectiles(balls, game.orbs, game, false)
@@ -179,7 +168,7 @@ export function createView(canvas) {
     renderer.clear()
     renderer.render(world, camera)
     renderer.clearDepth()
-    if (!title && !game.movie) renderer.render(weapon, hand)
+    if (!game.movie) renderer.render(weapon, hand)
     temp.copy(game.boss).project(camera)
     return temp
   }

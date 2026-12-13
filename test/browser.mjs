@@ -11,7 +11,19 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   await page.addInitScript(() => {
-    // Measure the actual audio graph before it reaches the test browser's muted output.
+    window.media = []
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (!window.media.includes(this)) window.media.push(this)
+      return play.apply(this, args)
+    }
+    const context = HTMLCanvasElement.prototype.getContext
+    window.webglCount = 0
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type === 'webgl2') window.webglCount++
+      return context.call(this, type, ...args)
+    }
+    // Verify decoded WAV playback on HTTP and native audio on file URLs.
     const original = AudioNode.prototype.connect
     AudioNode.prototype.connect = function (target, ...args) {
       if (target === this.context.destination) {
@@ -37,7 +49,12 @@ try {
       .then((text) => text.trim()),
     '横画面推奨',
   )
+  assert.ok(await state('#installHint'))
+  assert.ok((await page.locator('#installSteps').textContent()).includes('ホーム画面に追加'))
+  assert.equal(await state('#world'), false)
+  await page.keyboard.press('Space')
   await page.touchscreen.tap(600, 200)
+  assert.equal(await page.evaluate(() => window.webglCount), 0)
   assert.ok(await state('#titleScreen'))
   await page.locator('#fullscreen').tap()
   await wait(
@@ -79,6 +96,7 @@ try {
   ]
   await click('fullscreen')
   await wait(() => !!document.fullscreenElement)
+  assert.equal(await page.evaluate(() => window.webglCount), 0)
   await page.locator('#start').tap()
   await wait(() => !document.body.classList.contains('on-title'))
   assert.ok(await state('#jump'))
@@ -87,7 +105,12 @@ try {
   await wait(() => document.querySelector('#gyro').textContent.includes('オフ'))
   assert.equal(await page.locator('#fire').count(), 0)
   await wait(() => document.querySelector('#fill').style.transform !== 'scaleX(1)')
+  await wait(() =>
+    window.media.some((a) => a.src.endsWith('/audio/stage-1.wav') && !a.paused && a.currentTime > 0.1),
+  )
   await wait(() => {
+    if (!window.analyser)
+      return window.media.some((a) => a.src.endsWith('/audio/shot.wav') && a.currentTime > 0)
     const values = new Float32Array(window.analyser.fftSize)
     window.analyser.getFloatTimeDomainData(values)
     return values.some((n) => Math.abs(n) > 0.002)
@@ -109,6 +132,7 @@ try {
   await touch('touchEnd', [])
   await click('pause')
   assert.ok(await panel.isVisible())
+  assert.ok(await page.evaluate(() => window.media.every((a) => a.paused)))
   await click('restart')
   await wait(() => document.querySelector('#fill').style.transform === 'scaleX(1)')
   await page.setViewportSize({ width: 390, height: 844 })
@@ -121,6 +145,9 @@ try {
   await page.keyboard.press('Escape')
   assert.ok(await panel.isVisible())
   await click('resume')
+  await wait(() =>
+    window.media.some((a) => a.src.endsWith('/audio/stage-1.wav') && !a.paused && a.currentTime > 0.2),
+  )
   await panel.waitFor({ timeout: 40000 })
   assert.equal(await page.locator('#heading').textContent(), 'ゲームオーバー')
   await click('resume')
@@ -128,13 +155,18 @@ try {
   // Unsupported devices must still be able to start in portrait.
   await page.addInitScript(() => {
     Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+    Object.defineProperty(navigator, 'standalone', { value: true })
   })
   await page.reload()
-  assert.ok(await page.locator('#fullscreen').isDisabled())
+  assert.equal(await state('#installHint'), false)
+  assert.equal(await state('#fullscreen'), false)
   assert.ok(await state('#start'))
   await page.locator('#start').tap()
   await wait(() => !document.body.classList.contains('on-title'))
   assert.ok(await state('#jump'))
+  await wait(() =>
+    window.media.some((a) => a.src.endsWith('/audio/stage-1.wav') && !a.paused && a.currentTime > 0.1),
+  )
   assert.deepEqual(errors, [])
   console.log(
     'PASS: built HTML, title, fullscreen toggle and denial, auto-fire, swipe roll + jump, audio, gyro events, three-finger reset, pause, keyboard, attack warning, loss and retry',

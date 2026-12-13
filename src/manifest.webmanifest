@@ -1,0 +1,14 @@
+{
+  "name": "INKLINGS WORLD",
+  "short_name": "INKLINGS",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#141138",
+  "theme_color": "#171249",
+  "icons": [
+    {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

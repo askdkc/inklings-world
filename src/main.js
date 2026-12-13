@@ -5,8 +5,8 @@ import { Music } from './music.js'
 import { setupFullscreen } from './fullscreen.js'
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]))
-const view = createView(ui.world)
-const music = new Music()
+let view
+const music = new Music(notice)
 const touch = navigator.maxTouchPoints > 0
 ui.rollHint.textContent = touch ? '左右スワイプ' : 'Q  /  E'
 const game = new Battle(0, onEvent)
@@ -14,13 +14,24 @@ const onTitle = () => document.body.classList.contains('on-title')
 const input = controls(game, { onTitle, begin, pause, resume, notice, unlock: () => music.unlock() })
 ui.start.onclick = input.startFromTitle
 setupFullscreen(ui.fullscreen, ui.screenLabel, ui.screenStatus)
+const installed =
+  navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+ui.installHint.hidden = !touch || installed
+if (/Android/i.test(navigator.userAgent)) {
+  ui.installSteps.textContent = 'Chromeの「︙」→「ホーム画面に追加」→「インストール」'
+}
+if (installed || (touch && ui.fullscreen.disabled)) ui.fullscreen.hidden = true
 let previousState = 'ready',
   timer,
   noticeTimer
 function begin() {
+  const first = onTitle()
   document.body.classList.remove('on-title')
-  music.unlock()
+  music.start(game.stage)
+  view ??= createView(ui.world)
   game.start()
+  last = performance.now()
+  if (first) requestAnimationFrame(frame)
 }
 function notice(text) {
   ui.notice.textContent = text
@@ -47,7 +58,7 @@ function onEvent(type, data, lead) {
 function showPanel(mode) {
   const paused = game.state === 'paused',
     last = game.stage === 2
-  ui.label.textContent = 'STAGE 0' + (game.stage + 1)
+  ui.label.textContent = onTitle() ? 'INKLINGS WORLD' : 'STAGE 0' + (game.stage + 1)
   ui.heading.textContent = {
     guide: '操作方法',
     pause: '一時停止',
@@ -92,7 +103,7 @@ function resume() {
   if (game.state === 'paused') {
     ui.panel.close()
     game.state = previousState
-    if (game.state === 'playing') music.unlock()
+    if (game.state === 'playing') music.resume()
   } else reset(game.state === 'clear' ? (game.stage + 1) % 3 : game.stage)
 }
 ui.sound.onclick = () => {
@@ -166,9 +177,7 @@ function frame(now) {
     const actions = game.movie ? {} : input.read(dt)
     const steps = Math.max(1, Math.ceil(dt * 120))
     for (let i = 0; i < steps; i++) game.step(dt / steps, actions)
-    music.rhythm(game)
   }
-  updateHUD(view.draw(game, dt, onTitle()))
+  updateHUD(view.draw(game, dt))
   requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame)

@@ -600,16 +600,98 @@ dialog button.primary {
 }
 
 /* Title screen */
-body:not(.on-title) #titleScreen,
-.on-title :is(#player, #boss, #pause, #reticle, #arrow, #jump, #roll, #warning) {
+body:not(.on-title) :is(#titleScreen, #titleArt, #installHint),
+.on-title :is(#world, #shade, #damage, #player, #boss, #pause, #reticle, #arrow, #jump, #roll, #warning) {
   display: none !important;
 }
-.on-title canvas {
-  cursor: default;
-}
-.on-title #shade {
+#titleArt {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
   background:
-    linear-gradient(100deg, #0e0a3baa, transparent 63%), linear-gradient(transparent 67%, #08092499);
+    radial-gradient(ellipse at 2% -14%, #16ebeb 0 14%, transparent 14.15%),
+    radial-gradient(ellipse at 95% 130%, #fc2473 0 28%, transparent 28.2%),
+    radial-gradient(circle at 10% 95%, #22f0ef 0 0.45%, transparent 0.5%),
+    radial-gradient(circle at 91% 84%, #ff2d81 0 1%, transparent 1.06%),
+    radial-gradient(circle at 15% 5%, #21f1ff 0 0.7%, transparent 0.8%),
+    radial-gradient(circle at 57% 15%, #fff 0 0.25%, transparent 0.3%),
+    radial-gradient(circle at 67% 89%, #ffc01e 0 0.56%, transparent 0.6%),
+    repeating-conic-gradient(from 2deg at 72% 49%, transparent 0deg 10deg, #856aff15 10deg 16deg),
+    radial-gradient(ellipse at 72% 45%, #6424c6 0%, #2c2086 40%, #17124c 72%, #100a36);
+}
+#titleArt:before,
+#titleArt:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+#titleArt:before {
+  background: radial-gradient(#09073677 22%, transparent 24%) 0 0 / 12px 12px;
+  mask-image: linear-gradient(125deg, black, transparent 42% 66%, black);
+}
+#titleArt:after {
+  background:
+    radial-gradient(white 0 1.25px, transparent 1.7px) 10px 0 / 153px 197px,
+    radial-gradient(#89e7ff 0 1px, transparent 1.6px) 0 25px / 97px 137px;
+  opacity: 0.7;
+  transform: rotate(-14deg) scale(1.3);
+}
+#titleArt img {
+  position: absolute;
+  z-index: 1;
+  left: 73%;
+  top: 48%;
+  width: min(54vw, 94dvh);
+  transform: translate(-50%, -50%) rotate(-5deg);
+  filter: drop-shadow(0 1.5vh 0 #10043844);
+  animation: float 5s ease-in-out infinite alternate;
+}
+@keyframes float {
+  to {
+    transform: translate(-50%, -52%) rotate(1deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #titleArt img {
+    animation: none;
+  }
+}
+#installHint {
+  position: fixed;
+  bottom: max(2.6dvh, env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: 92vw;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.65em 1.1em;
+  background: #0d092fed;
+  border: 1px solid #ffffff36;
+  border-radius: 14px;
+  font-size: clamp(12px, 1.15vw, 19px);
+  line-height: 1.5;
+}
+#installHint svg {
+  width: 1.85em;
+  flex: none;
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#installHint b {
+  display: block;
+  color: var(--cyan);
+}
+.on-title:has(#installHint:not([hidden])) #titleScreen {
+  top: 45%;
+}
+.on-title:has(#installHint:not([hidden])) #titleArt img {
+  top: 43%;
+  width: min(51vw, 80dvh);
 }
 .on-title header {
   justify-content: flex-end;
@@ -765,9 +847,19 @@ body:not(.on-title) #titleScreen,
   display: none;
 }
 @media (max-aspect-ratio: 1/1) {
-  .on-title #shade {
-    background: linear-gradient(transparent 28%, #0c082961 60%, #0b062dbc);
+  #titleArt img,
+  .on-title:has(#installHint:not([hidden])) #titleArt img {
+    left: 50%;
+    top: 24%;
+    width: min(85vw, 44dvh);
   }
+  .on-title:has(#installHint:not([hidden])) #titleScreen {
+    top: 62%;
+  }
+  #installHint {
+    width: 92vw;
+  }
+
   #titleScreen {
     left: 50%;
     width: 94vw;
@@ -811,5 +903,37 @@ body:not(.on-title) #titleScreen,
     bottom: 0;
     left: 102%;
     width: 80%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .on-title:has(#installHint:not([hidden])) #titleScreen {
+    top: 43%;
+    gap: 0.4em;
+  }
+  .on-title:has(#installHint:not([hidden])) .logo {
+    font-size: min(7vw, 12dvh);
+  }
+  #installHint {
+    bottom: max(1dvh, env(safe-area-inset-bottom));
+    padding: 0.3em 0.75em;
+    line-height: 1.3;
+  }
+  #installHint b {
+    display: inline;
+    margin-right: 0.5em;
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 690px) {
+  .on-title:has(#installHint:not([hidden])) #titleScreen {
+    top: 59%;
+    gap: 0.35em;
+  }
+  .on-title:has(#installHint:not([hidden])) .logo {
+    font-size: 8dvh;
+  }
+  .on-title:has(#installHint:not([hidden])) #titleArt img {
+    top: 21%;
+    width: 39dvh;
   }
 }
