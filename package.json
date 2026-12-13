@@ -1,6 +1,8 @@
 {
   "name": "inkling-world",
   "description": "Squad Squid Inklings First Squiderson Shooting Game with Gyroscope",
+  "author": "dkc",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {

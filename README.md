@@ -2,6 +2,8 @@
 
 ジャイロとタッチで遊ぶ、全3ステージの一人称ボスバトルです。WebGL 2 対応のブラウザで開きます。画像、3Dモデル、音楽、効果音はブラウザ内で生成します。
 
+![ステージ2で深淵クラゲが直線レーザーを構え、赤い予告線がプレイヤーに伸びる場面](docs/stage-2.png)
+
 ## 起動
 
 ビルド済みの `dist/index.html` を開くと、そのまま遊べます。スマホでジャイロを使う場合は、このファイルを HTTPS で配信し、端末の向きへのアクセスを許可してください。許可が必要な端末では最初のタッチを離したときに要求します。「操作方法」や一時停止の画面でもジャイロを切り替えられます。
@@ -48,3 +50,9 @@ PCでは A / D で横移動、W で加速、S で後退できます。
 ## ダイオウイカの造形資料
 
 頭部と外套の縁は [小笠原沖で撮影された深海映像の静止画（ABC News）](https://www.abc.net.au/news/2013-01-08/giant-squid-filmed-in-pacific-depths/4455716)、体色と吸盤は [豊岡沖の水中写真（Live Science）](https://www.livescience.com/swimming-with-giant-squid-japan) を参考にしました。腕と触腕の配置は [スミソニアンの解剖資料](https://ocean.si.edu/ocean-life/invertebrates/giant-squid) に基づきます。写真は配布ファイルに含めず、形状も表面の模様もブラウザ内で生成します。
+
+## 作者とライセンス
+
+© 2026 dkc
+
+INK RUSH は [GNU General Public License v3.0](LICENSE)（`GPL-3.0-only`）で公開しています。配布用 HTML には、ゲーム本体のライセンスに加え、Three.js（MIT）と Inter（SIL Open Font License 1.1）のライセンスも収録しています。

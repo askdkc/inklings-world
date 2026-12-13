@@ -17,8 +17,12 @@ async function bundle() {
     const tag = file.path.endsWith('.css') ? 'style' : 'script'
     html = html.replace('<!--' + tag + '-->', () => '<' + tag + '>' + file.text + '</' + tag + '>')
   }
-  for (const library of ['three', '@fontsource-variable/inter']) {
-    const license = await readFile('node_modules/' + library + '/LICENSE', 'utf8')
+  for (const [library, path] of [
+    ['inkling-world', 'LICENSE'],
+    ['three', 'node_modules/three/LICENSE'],
+    ['@fontsource-variable/inter', 'node_modules/@fontsource-variable/inter/LICENSE'],
+  ]) {
+    const license = await readFile(path, 'utf8')
     html = html.replace(
       '</body>',
       () => '<script type="text/plain" data-license="' + library + '">' + license + '</script></body>',
