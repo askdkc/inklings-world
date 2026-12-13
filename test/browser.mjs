@@ -28,7 +28,7 @@ try {
   const click = (id) => page.locator('#' + id).click()
   const state = (selector) => page.locator(selector).isVisible()
   const wait = (fn) => page.waitForFunction(fn, null, { timeout: 8000 })
-  assert.ok((await page.title()).startsWith('INKLINGS WORLD'))
+  assert.equal(await page.title(), 'INKLINGS WORLD')
   assert.ok(await state('#titleScreen'))
   assert.equal(
     await page
