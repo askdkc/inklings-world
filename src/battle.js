@@ -1,3 +1,4 @@
+import { intersectDisc } from './ray-disc.js'
 import { Vector3, Ray, Sphere } from 'three'
 
 export const beat = (stage) => 60 / [132, 145, 152][stage]
@@ -6,10 +7,9 @@ const attack = (kind, gap, lead = 1.5) => ({ kind, gap, lead })
 const encounters = [
   [
     {
-      id: 'manta',
-      name: 'ビート・マンタ',
+      id: 'stingray',
+      name: '巨大マダラエイ',
       life: 180,
-      radius: [2.55, 2.1, 2.2],
       attacks: [
         attack('fan', 3),
         attack('fast', 2.5),
@@ -256,19 +256,30 @@ export class Battle {
       this.blocks++
       this.emit('block', target)
     } else if (this.transform === 0) {
-      // Intersect in body coordinates so the narrow seahorse and long fish have different silhouettes.
-      const [x, y, z] = this.enemy.radius
-      const radius = new Vector3(x, y, z)
       const angle = -Math.atan2(this.player.x - this.boss.x, this.player.z - this.boss.z)
-      const origin = ray.origin.clone().sub(this.boss).applyAxisAngle(up, angle).divide(radius)
-      const direction = dir.clone().applyAxisAngle(up, angle).divide(radius)
-      const scale = direction.length()
-      const local = new Ray(origin, direction.normalize())
-      const distance = local.distanceToPoint(unitBody.center)
-      if (distance < 1) {
-        const surface = local.intersectSphere(unitBody, new Vector3())
-        target = ray.at(origin.distanceTo(surface) / scale, target)
-        this.damageBoss(distance < 0.4 ? 1.5 : 1)
+      const origin = ray.origin.clone().sub(this.boss).applyAxisAngle(up, angle)
+      const direction = dir.clone().applyAxisAngle(up, angle)
+      if (this.enemy.id === 'stingray') {
+        origin.y -= 0.14 * Math.sin(this.clock * 2)
+        const local = new Ray(origin, direction)
+        const distance = intersectDisc(local, this.clock)
+        if (Number.isFinite(distance)) {
+          target = ray.at(distance, target)
+          this.damageBoss(local.distanceToPoint(unitBody.center) < 1 ? 1.5 : 1)
+        }
+      } else {
+        // Intersect in body coordinates so the narrow seahorse and long fish have different silhouettes.
+        const radius = new Vector3(...this.enemy.radius)
+        origin.divide(radius)
+        direction.divide(radius)
+        const scale = direction.length()
+        const local = new Ray(origin, direction.normalize())
+        const distance = local.distanceToPoint(unitBody.center)
+        if (distance < 1) {
+          const surface = local.intersectSphere(unitBody, new Vector3())
+          target = ray.at(origin.distanceTo(surface) / scale, target)
+          this.damageBoss(distance < 0.4 ? 1.5 : 1)
+        }
       }
     }
     this.recoil = 0.09

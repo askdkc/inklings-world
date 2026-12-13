@@ -268,3 +268,23 @@ test('every form from stage two uses lasers, with a quiet warning window', () =>
     assert.deepEqual([...forms], [[], [1, 2], [1, 2, 3]][stage])
   }
 })
+
+test('stage one stingray wings take damage only where the moving disc crosses the shot', () => {
+  const game = new Battle(0)
+  game.start()
+  assert.equal(game.enemy.id, 'stingray')
+  const aim = (x, y) => {
+    game.yaw = -Math.atan2(x, 15)
+    game.pitch = Math.atan2(game.boss.y - 2.4 + y, Math.hypot(x, 15))
+    game.shoot()
+  }
+  aim(4.3, 0)
+  assert.equal(game.life, game.max - 1)
+  game.clock = 1
+  aim(4.3, 0)
+  assert.equal(game.life, game.max - 1)
+  aim(4.3, 1.9)
+  assert.equal(game.life, game.max - 2)
+  aim(0, 0)
+  assert.equal(game.life, game.max - 3.5)
+})

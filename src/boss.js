@@ -1,125 +1,137 @@
 import * as T from 'three'
-import { group, mesh, box, drum, ball, lit, glow, batch } from './shapes.js'
+import { group, mesh, ball, lit, glow, texture } from './shapes.js'
+import { bank, disc } from './ray-disc.js'
 
-const black = 0x141027,
-  steel = 0x423964
+const { sin, cos, PI } = Math
 
-function tentacle(root, side, index, body, light) {
-  const paths = [
-    [
-      [1, 0.15, 0],
-      [2.9, 0.3, -0.4],
-      [4, 1.64, -0.45],
-      [5.36, 1.74, -0.35],
-      [5.84, 1, -0.3],
-      [5.56, 0.67, -0.2],
-    ],
-    [
-      [1, -0.45, 0.3],
-      [3.5, -1.32, 0.48],
-      [5.44, -1.62, 1],
-      [6.22, -0.53, 1.16],
-      [6.06, 0.18, 1.15],
-    ],
-    [
-      [0.84, -0.9, 0.4],
-      [2.05, -1.97, 1.18],
-      [3.42, -2.94, 1.75],
-      [4.29, -2.68, 2],
-      [4.33, -2.17, 2.1],
-    ],
-    [
-      [0.22, -1.14, 0.46],
-      [0.75, -2.5, 1],
-      [1.46, -3.43, 1.47],
-      [1.08, -3.94, 1.58],
-      [0.56, -3.76, 1.8],
-    ],
-  ]
-  const arm = group(root)
-  const curve = new T.CatmullRomCurve3(paths[index].map(([x, y, z]) => new T.Vector3(side * x, y, z)))
-  const geo = new T.TubeGeometry(curve, 44, 1, 16, false)
-  const pos = geo.attributes.position
-  const radius = (t) => 0.085 + (0.84 - 0.07 * index) * (1 - t) ** 0.74
-  const v = new T.Vector3()
-  for (let i = 0; i <= 44; i++) {
-    const t = i / 44,
-      center = curve.getPointAt(t)
-    for (let j = 0; j <= 16; j++) {
-      const a = i * 17 + j
-      v.fromBufferAttribute(pos, a).sub(center).multiplyScalar(radius(t)).add(center)
-      pos.setXYZ(a, v.x, v.y, v.z)
+function spottedSkin() {
+  const map = texture(1536, 768, (ctx, w, h) => {
+    const blue = ctx.createLinearGradient(0, 0, w, 0)
+    for (const [u, color] of [
+      [0, '#081533'],
+      [0.18, '#114e68'],
+      [0.42, '#092448'],
+      [0.5, '#185a73'],
+      [0.58, '#092448'],
+      [0.82, '#114e68'],
+      [1, '#081533'],
+    ])
+      blue.addColorStop(u, color)
+    ctx.fillStyle = blue
+    ctx.fillRect(0, 0, w, h)
+    for (let i = 0; i < 45000; i++) {
+      ctx.fillStyle = i % 2 ? '#07142a50' : '#cdfaff24'
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2)
     }
-  }
-  geo.computeVertexNormals()
-  mesh(arm, geo, body)
-  const end = curve.getPoint(1)
-  ball(arm, body, ...end.toArray(), 0.09)
-  for (let i = 0; i < 7; i++) {
-    const t = 0.27 + i * 0.102,
-      r = radius(t)
-    const center = curve.getPointAt(t),
-      dir = curve.getTangentAt(t)
-    const normal = new T.Vector3(dir.y * side, -dir.x * side, 1.5)
-    normal.addScaledVector(dir, -normal.dot(dir)).normalize()
-    center.addScaledVector(normal, r * 0.93)
-    const sucker = group(arm, ...center.toArray())
-    sucker.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
-    ball(sucker, light, 0, 0, 0, r * 0.49, r * 0.49, r * 0.23)
-    ball(sucker, 0x8b1445, 0, 0, r * 0.175, r * 0.275, r * 0.275, r * 0.08)
-  }
-  batch(arm)
-  return arm
+    for (let y = 0; y < h + 40; y += 42) {
+      for (let x = 0; x < w + 40; x += 45) {
+        const px = x + Math.random() * 26,
+          py = y + Math.random() * 23
+        if (Math.random() < 0.2 || (Math.abs(px - w / 2) < 125 && py < 250)) continue
+        const r = 3 + Math.random() ** 1.6 * 12
+        ctx.beginPath()
+        ctx.ellipse(px, py, r, r * 0.88, 0, 0, PI * 2)
+        ctx.lineWidth = 3.2
+        ctx.strokeStyle = '#071029'
+        ctx.stroke()
+        ctx.fillStyle = Math.random() < 0.3 ? '#5cd8e9' : '#e4fff3'
+        ctx.fill()
+      }
+    }
+  })
+  return new T.MeshPhongMaterial({ map, bumpMap: map, bumpScale: 0.012, shininess: 32, specular: 0x2b3742 })
 }
 
-export function makeManta(parent) {
-  const [body, light, energy] = [0x4735f4, 0x9e72ff, 0x20fff2]
-  const root = group(parent),
-    head = group(root),
-    arms = []
-  const electric = lit(energy)
-  ball(head, body, 0, 0.22, 0, 2.61, 2.25, 2.14)
-  ball(head, black, 0, -0.02, 1.19, 2.42, 1.37, 1.24)
-  // An inset visor with asymmetric, slanted pupils and LED strips at the temples.
-  for (const s of [-1, 1]) {
-    const eye = group(head, s * 0.92, 0.05, 2.3)
-    eye.rotation.y = s * 0.25
-    eye.rotation.z = s * 0.37
-    ball(eye, electric, 0, -0.12, 0, 0.67, 0.47, 0.14)
-    box(eye, lit(0x100c20), 0, 0.34, 0.01, 1.58, 0.52, 0.31, 0.15)
-    ball(eye, lit(0xfff7c8), -s * 0.25, -0.19, 0.14, 0.15, 0.16, 0.025)
-    glow(eye, energy, 0, -0.23, 0.25, 1.82, 0.38)
-    const pad = group(head, s * 2.44, 0.12, 0)
-    pad.rotation.z = -s * 1.44
-    drum(pad, black, 0, 0, 0, 1.12, 0.58, 1.09)
-    drum(pad, steel, 0, 0.36, 0, 1.04, 0.27, 0.97)
-    drum(pad, electric, 0, 0.54, 0, 0.88, 0.14)
-    drum(pad, black, 0, 0.69, 0, 0.86, 0.22, 0.7)
-    drum(pad, body, 0, 0.86, 0, 0.56, 0.15, 0.45)
-    for (let i = -1; i <= 1; i++) box(pad, electric, i * 0.18, 0.97, 0, 0.1, 0.04, 0.45 - 0.12 * Math.abs(i))
-    for (let i = 0; i < 3; i++) {
-      const x = s * (1.55 + 0.27 * i)
-      ball(head, light, x, 1.35 - i * 0.19, 1.13 - i * 0.095, 0.15 - i * 0.025)
+function tail(parent) {
+  const steps = 52,
+    segments = 10
+  const geometry = new T.PlaneGeometry(1, 1, segments, steps)
+  const { position } = geometry.attributes
+  const curve = new T.CatmullRomCurve3(
+    [
+      [0, 0, -2.35],
+      [0, -0.1, -3.4],
+      [0.6, -0.16, -5.5],
+      [2.7, 0.18, -6.5],
+      [5.2, -0.42, -7.3],
+      [7.8, -1.4, -8],
+      [10, -1, -9.6],
+    ].map((p) => new T.Vector3(...p)),
+  )
+  const map = texture(16, 512, (ctx) => {
+    ctx.fillStyle = '#0a1333'
+    ctx.fillRect(0, 0, 16, 512)
+    for (let i = 0; i < 420; i += 43) {
+      ctx.fillStyle = '#a6d9e6'
+      ctx.fillRect(0, i, 16, 17)
     }
-    const wing = group(head, s * 2, -0.21, -0.55)
-    drum(wing, body, 0, 2.4, 0, 1.85, 5.8, 0.04, 4).rotation.z = 0.28 * s
-    wing.rotation.z = -s * 1.05
-    box(wing, electric, 0, 1.5, 1, 0.22, 3, 0.18, 0.05)
-    for (let i = 0; i < 4; i++) arms.push(tentacle(root, s, i, body, light))
+  })
+  const skin = new T.MeshPhongMaterial({ map, side: T.DoubleSide })
+  mesh(parent, geometry, skin).frustumCulled = false
+  const center = new T.Vector3(),
+    tangent = new T.Vector3(),
+    right = new T.Vector3(),
+    up = new T.Vector3()
+  return (t) => {
+    const sway = sin(t * 1.38)
+    curve.points[3].x = 2.7 + 0.55 * sway
+    curve.points[4].x = 5.2 + 1.1 * sin(t * 1.38 - 0.8)
+    curve.points[5].y = -1.4 + 1.12 * sin(t * 1.38 - 1.6)
+    curve.points[6].y = -0.65 + 1.65 * sin(t * 1.38 - 2.2)
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps,
+        r = 0.038 + 0.128 * (1 - u) + 0.22 * (1 - u) ** 12
+      curve.getPoint(u, center)
+      curve.getTangent(u, tangent)
+      right.set(-tangent.z, 0, tangent.x).normalize()
+      up.crossVectors(right, tangent)
+      for (let j = 0; j <= segments; j++) {
+        const angle = (2 * PI * j) / segments
+        const x = cos(angle) * r,
+          y = sin(angle) * r
+        position.setXYZ(
+          i * (segments + 1) + j,
+          center.x + x * right.x + y * up.x,
+          center.y + y * up.y,
+          center.z + x * right.z + y * up.z,
+        )
+      }
+    }
+    position.needsUpdate = true
+    geometry.computeVertexNormals()
   }
-  for (let i = 0; i < 7; i++) {
-    box(head, electric, (i - 3) * 0.19, -0.89, 2.16, 0.112, 0.15 + 0.18 * Math.cos(i * 2) ** 2, 0.08, 0.03)
+}
+
+export function makeStingray(parent) {
+  const root = group(parent)
+  const body = group(root)
+  const { geo, update } = disc(88, 40)
+  const back = spottedSkin()
+  const belly = new T.MeshPhongMaterial({ color: 0xc5e6ed, shininess: 12 })
+  body.add(new T.Mesh(geo, [back, belly]))
+  const swimTail = tail(body)
+  for (const side of [-1, 1]) {
+    const eye = group(body, side * 0.94, 0.61, 1.65)
+    eye.scale.setScalar(0.87)
+    eye.rotation.x = -0.59
+    eye.rotation.y = side * 0.38
+    ball(eye, 0x0c3041, 0, 0, 0, 0.45, 0.43, 0.49)
+    ball(eye, 0x04101a, 0, 0, 0.22, 0.34, 0.32, 0.36)
+    ball(eye, 0xf69d1d, 0, 0, 0.37, 0.29, 0.255, 0.245)
+    ball(eye, 0x020619, 0, 0, 0.51, 0.222, 0.145, 0.14)
+    ball(eye, lit(0xe4ffff), -side * 0.087, 0.09, 0.62, 0.054)
+    // Paired openings just behind the eyes and five ventral gill slits.
+    ball(body, 0x081429, side * 1.08, 0.696, 0.96, 0.17, 0.048, 0.255)
+    for (let j = 0; j < 5; j++) ball(body, 0x314962, side * 1.13, -0.674, 0.97 - j * 0.25, 0.27, 0.056, 0.046)
   }
-  batch(head)
-  const flash = glow(root, 0xffe5bf, 0, 0, 2.6, 7, 0)
+  const flash = glow(root, 0x82faff, 0, 0, 2.6, 6, 0)
   return {
     root,
     pose(t, hit) {
-      head.rotation.z = 0.043 * Math.sin(2 * t)
-      for (const [i, arm] of arms.entries()) {
-        arm.rotation.z = 0.095 * Math.sin(t * 2.2 + i * 1.56)
-        arm.rotation.x = 0.14 * Math.sin(t * 1.7 + i * 1.9)
-      }
+      body.rotation.copy(bank(t))
+      update(t)
+      geo.computeVertexNormals()
+      swimTail(t)
       flash.material.opacity = hit * 4
     },
   }

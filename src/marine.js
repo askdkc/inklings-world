@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { group, mesh, ball, ring, lit, texture, batch, glow } from './shapes.js'
 import { squid, squidSkin, suckerField } from './squid.js'
-import { makeManta } from './boss.js'
+import { makeStingray } from './boss.js'
 
 const tau = 2 * Math.PI
 const vec = (p) => new T.Vector3(...p)
@@ -430,7 +430,7 @@ function seahorse(root) {
   }
 }
 export function model(parent, id) {
-  if (id === 'manta') return makeManta(parent)
+  if (id === 'stingray') return makeStingray(parent)
   const root = group(parent)
   const animate = { jelly, fish: coelacanth, horse: seahorse, squid }[id](root)
   const flash = glow(root, 0xffdfcf, 0, 0, 3.1, 6, 0)
