@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#171249">
+<title>INK RUSH ｜ ボスバトル</title>
+<!--style-->
+</head>
+<body>
+<canvas id="world" aria-label="インクラッシュ 3Dボスバトル"></canvas>
+<div id="shade"></div><div id="damage"></div>
+<header>
+  <div id="player">
+    <div class="stage"><span>STAGE <b id="number">01</b></span><i></i></div>
+    <div class="life">
+      <svg viewBox="0 0 30 28"><path d="M15 26 3 14C-5 5 6-5 15 4 24-5 35 5 27 14Z"/></svg>
+      <div id="health"><i></i><i></i><i></i><i></i><i></i></div>
+      <b id="hp">100</b>
+    </div>
+  </div>
+  <div id="boss">
+    <div class="title"><svg viewBox="0 0 38 34"><path fill="#ff377a" fill-rule="evenodd" d="M2 17C2 -5 36 -5 36 17L38 30 30 27 26 33 19 28 12 33 8 27 0 30ZM7 12Q6 22 16 20V16ZM31 12Q32 22 22 20V16Z"/></svg><strong id="name">ネオン・クラーケン</strong></div>
+    <div class="meter"><div id="fill"></div></div>
+  </div>
+  <nav>
+    <button id="sound" class="round" aria-label="音をオフにする">
+      <svg viewBox="0 0 28 28"><path fill="currentColor" stroke="none" d="M2 10H7L15 3V25L7 18H2Z"/><path class="on" d="M19 9Q24 14 19 19M22 5Q31 14 22 23"/><path class="off" d="M19 11L25 17M25 11L19 17"/></svg>
+    </button>
+    <button id="pause" class="round" aria-label="一時停止">
+      <svg viewBox="0 0 28 28" fill="currentColor" stroke="none"><rect x="6" y="4" width="6" height="20" rx="1.6"/><rect x="16" y="4" width="6" height="20" rx="1.6"/></svg>
+    </button>
+  </nav>
+</header>
+<div id="reticle"><i></i><b></b></div>
+<div id="arrow">➤</div>
+<div id="warning" hidden></div>
+<div id="notice" role="status"></div>
+<footer>
+  <button id="jump" class="control" aria-label="ジャンプ">
+    <svg viewBox="0 0 52 48"><path d="M4 19 26 3 48 19V30L26 15 4 30ZM4 36 26 21 48 36V46L26 32 4 46Z"/></svg>
+    JUMP
+  </button>
+  <button id="help"><svg viewBox="0 0 32 24"><path d="M11 4H21Q27 2 29 12L30 17Q30 25 23 20L20 17H12L9 20Q2 25 2 17L3 12Q5 2 11 4Z"/><path d="M7 11H13M10 8V14M21 12h.2M24 9h.2"/></svg>操作方法</button>
+  <button id="fire" class="control" aria-label="連射">
+    <svg viewBox="0 0 52 48"><g transform="rotate(32 26 24)"><path d="M19 33V14Q19 6 26 0Q33 6 33 14V33ZM19 36H33V42H19ZM5 36V19Q5 12 10 8Q15 12 15 19V36ZM5 39H15V44H5ZM37 36V19Q37 12 42 8Q47 12 47 19V36ZM37 39H47V44H37Z"/></g></svg>
+    FIRE
+  </button>
+</footer>
+<dialog id="panel">
+  <div class="stage"><span id="label"></span><i></i></div>
+  <h1 id="heading"></h1>
+  <div id="guide">
+    <dl>
+      <dt>視点・移動</dt><dd>端末を傾けるか、画面をドラッグ。向いた方向に自動で進みます。</dd>
+      <dt>右下 FIRE</dt><dd>長押しで連射。ボスの顔を狙い、飛んでくる弾も撃ち落とそう。</dd>
+      <dt>左下 JUMP</dt><dd>長く押すほど高くジャンプ。予告音に続く高い音と「↑ JUMP !」が回避の合図。</dd>
+      <dt>視点リセット</dt><dd>3本指で同時にタッチ。端末の今の角度を基準にボスの正面へ戻ります。</dd>
+    </dl>
+    <p class="keys">マウス長押しで連射 ・ Space でジャンプ<br>A / D で左右移動 ・ R で視点リセット ・ Esc で一時停止</p>
+  </div>
+  <p id="result"></p>
+  <button id="gyro"></button>
+  <button id="resume" class="primary"></button>
+  <button id="restart">ステージをやり直す</button>
+</dialog>
+<!--script-->
+</body>
+</html>

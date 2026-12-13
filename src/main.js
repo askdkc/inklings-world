@@ -1,0 +1,133 @@
+import { Battle, names } from './battle.js'
+import { createView } from './view.js'
+import { controls } from './controls.js'
+import { Music } from './music.js'
+
+const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((el) => [el.id, el]))
+const view = createView(ui.world)
+const music = new Music()
+const game = new Battle(0, onEvent)
+const input = controls(game, { begin, pause, resume, notice, unlock: () => music.unlock() })
+let previousState = 'ready',
+  timer,
+  noticeTimer
+function begin() {
+  music.unlock()
+  game.start()
+}
+function notice(text) {
+  ui.notice.textContent = text
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (ui.notice.textContent = ''), 1500)
+}
+function onEvent(type, data, lead) {
+  music.event(type, data, lead)
+  view.event(type, data)
+  if (type === 'phase') notice('第二形態！')
+  if (type === 'lost' || type === 'clear') {
+    input.clear()
+    timer = setTimeout(() => showPanel(type), 760)
+  }
+}
+function showPanel(mode) {
+  const paused = game.state === 'paused',
+    last = game.stage === 2
+  ui.label.textContent = 'STAGE 0' + (game.stage + 1)
+  ui.heading.textContent = {
+    guide: '操作方法',
+    pause: '一時停止',
+    lost: 'ゲームオーバー',
+    clear: last ? '全ステージクリア！' : 'ステージクリア！',
+  }[mode]
+  ui.guide.hidden = mode !== 'guide'
+  ui.gyro.hidden = !paused || !navigator.maxTouchPoints
+  ui.result.hidden = mode === 'guide'
+  ui.result.textContent = paused
+    ? names[game.stage]
+    : '撃ち落とした弾　' + game.blocks + ' 発　 /　タイム　' + game.time.toFixed(1) + ' 秒'
+  ui.resume.textContent = paused
+    ? previousState === 'ready'
+      ? '画面に戻る'
+      : 'バトルに戻る'
+    : mode === 'lost'
+      ? 'もう一度挑戦'
+      : last
+        ? '最初から遊ぶ'
+        : '次のステージへ'
+  ui.restart.hidden = !paused || previousState === 'ready'
+  ui.panel.showModal()
+}
+function pause(mode = 'pause') {
+  if (!['ready', 'playing'].includes(game.state)) return
+  previousState = game.state
+  game.state = 'paused'
+  input.clear()
+  music.pause()
+  showPanel(mode)
+}
+function reset(stage) {
+  clearTimeout(timer)
+  ui.panel.close()
+  notice('')
+  input.clear()
+  game.reset(stage)
+  input.recalibrate()
+}
+function resume() {
+  if (game.state === 'paused') {
+    ui.panel.close()
+    game.state = previousState
+    if (game.state === 'playing') music.unlock()
+  } else reset(game.state === 'clear' ? (game.stage + 1) % 3 : game.stage)
+}
+ui.sound.onclick = () => {
+  music.toggle()
+  ui.sound.classList.toggle('muted', !music.enabled)
+  ui.sound.setAttribute('aria-label', music.enabled ? '音をオフにする' : '音をオンにする')
+}
+ui.pause.onclick = () => pause()
+ui.help.onclick = () => pause('guide')
+ui.resume.onclick = resume
+ui.restart.onclick = () => reset(game.stage)
+ui.panel.oncancel = (e) => {
+  e.preventDefault()
+  if (game.state === 'paused') resume()
+}
+
+const alerts = { aim: '単発', fan: '拡散弾', burst: '3連射', fast: '高速弾', delay: 'ディレイ' }
+function updateHUD(position) {
+  const name = names[game.stage] + (game.phase === 2 ? ' Ⅱ' : '')
+  if (ui.name.textContent !== name) ui.name.textContent = name
+  if (Number(ui.number.textContent) !== game.stage + 1) ui.number.textContent = '0' + (game.stage + 1)
+  if (Number(ui.hp.textContent) !== game.hp) ui.hp.textContent = game.hp
+  for (const [i, bar] of [...ui.health.children].entries()) bar.classList.toggle('empty', i * 20 >= game.hp)
+  ui.fill.style.transform = 'scaleX(' + game.life / game.max + ')'
+  ui.reticle.classList.toggle('hit', game.hit > 0)
+  ui.damage.style.opacity = Math.max(0, game.immune - 0.18)
+  const w = game.warnings[0]
+  ui.warning.hidden = !w && game.dodge <= 0
+  const text = game.dodge > 0 ? '↑  JUMP !' : w ? '⚠  ' + alerts[w.kind] : ''
+  if (ui.warning.textContent !== text) ui.warning.textContent = text
+  const outside = position.z > 1 || Math.abs(position.x) > 1 || Math.abs(position.y) > 1
+  ui.arrow.style.display = outside ? 'block' : 'none'
+  if (outside) {
+    const angle = Math.atan2(-position.y, position.x) + (position.z > 1 ? Math.PI : 0)
+    ui.arrow.style.left = 50 + Math.cos(angle) * 40 + '%'
+    ui.arrow.style.top = 47 + Math.sin(angle) * 34 + '%'
+    ui.arrow.style.transform = 'translateX(-50%) rotate(' + angle + 'rad)'
+  }
+}
+let last = performance.now()
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.08, (now - last) / 1000))
+  last = now
+  if (game.state !== 'paused') {
+    const actions = input.read(dt)
+    const steps = Math.max(1, Math.ceil(dt * 120))
+    for (let i = 0; i < steps; i++) game.step(dt / steps, actions)
+    music.rhythm(game)
+  }
+  updateHUD(view.draw(game, dt))
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
